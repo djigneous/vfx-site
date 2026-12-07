@@ -93,7 +93,7 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2 };
+const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1 };
 config.CURL = vfxBase.CURL;
 
 function clonePlain (src) {
@@ -221,9 +221,19 @@ function startGUI () {
     audioFolder.add(vfxBase, 'REACT', 0, 2.0).name('reactivity');
     audioFolder.add(vfxBase, 'SENSE', 0.5, 2.5).name('beat sensitivity');
     audioFolder.add(vfxBase, 'COLOR_RAND', 0, 1.0).name('color randomness');
+    const autoCtrl = audioFolder.add(vfxBase, 'AUTO_SPLATS').name('auto splats');
+    const rateCtrl = audioFolder.add(vfxBase, 'AUTO_SPLAT_RATE', { '1 bar': 1, '1/2 bar': 0.5 }).name('splat rate');
+    function syncSplatRateUI () {
+        let li = rateCtrl.domElement;
+        while (li && li.tagName !== 'LI') li = li.parentElement;
+        if (!li) return;
+        li.style.opacity = vfxBase.AUTO_SPLATS ? '1' : '0.4';
+        li.style.pointerEvents = vfxBase.AUTO_SPLATS ? '' : 'none';
+    }
+    autoCtrl.onChange(syncSplatRateUI);
+    window.VFXSyncSplatRateUI = syncSplatRateUI;
+    syncSplatRateUI();
     audioFolder.open();
-
-    gui.add({ fun: () => { splatStack.push(parseInt(Math.random() * 20) + 5); } }, 'fun').name('Random splats (R)');
 
     let bloomFolder = gui.addFolder('Bloom');
     bloomFolder.add(config, 'BLOOM').name('enabled').onFinishChange(updateKeywords);
@@ -237,6 +247,7 @@ function startGUI () {
     let captureFolder = gui.addFolder('Capture');
     captureFolder.add({ fun: captureScreenshot }, 'fun').name('take screenshot');
 
+    gui.add({ fun: () => { if (window.openVFXHelp) window.openVFXHelp(); } }, 'fun').name('Help');
     gui.add({ fun: restoreDefaults }, 'fun').name('Restore defaults');
 
     gui.close();
@@ -261,6 +272,7 @@ function restoreDefaults () {
         Object.keys(g.__folders || {}).forEach(k => walk(g.__folders[k]));
     }
     walk(window.vfxGUI);
+    if (window.VFXSyncSplatRateUI) window.VFXSyncSplatRateUI();
     initFramebuffers();
     updateKeywords();
     try {
@@ -1506,7 +1518,7 @@ window.addEventListener('keydown', e => {
     if (e.code === 'KeyP')
         config.PAUSED = !config.PAUSED;
     if (e.code === 'KeyR')
-        splatStack.push(parseInt(Math.random() * 20) + 5);
+        randomSplats();
 });
 
 function updatePointerDownData (pointer, id, posX, posY) {
@@ -1632,4 +1644,9 @@ function hashCode (s) {
 };
 
 // tomGRIM VFX: API for the audio-reactive layer (reactive.js)
-window.FLUID = { config, base: vfxBase, canvas, splat, HSVtoRGB, splatStack, multipleSplats };
+function randomSplats () {
+    splatStack.push(parseInt(Math.random() * 20) + 5);
+    randomSplats.count = (randomSplats.count || 0) + 1;
+}
+window.FLUID = { config, base: vfxBase, canvas, splat, HSVtoRGB, splatStack, multipleSplats, randomSplats };
+

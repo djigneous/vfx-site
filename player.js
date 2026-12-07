@@ -73,6 +73,7 @@
         $('cover').src = t.cover;
         $('seek').value = 0; $('tcur').textContent = '0:00'; $('tdur').textContent = '0:00';
         VFX.bpm = t.bpm || 120; VFX.fallback = false; VFX.flatT = 0;
+        if (VFX.resetBarGrid) VFX.resetBarGrid(false);
         listEl.querySelectorAll('.tr.on').forEach(e => e.classList.remove('on'));
         const row = listEl.querySelector('.tr[data-i="' + cur + '"]');
         if (row) {
@@ -100,7 +101,7 @@
     let toastT;
     function toast(msg) {
         const el = $('toast'); el.textContent = '> ' + msg; el.classList.add('show');
-        clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+        clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 7800);
     }
 
     aud.addEventListener('play', () => { VFX.playing = true; $('play').textContent = '||'; });
@@ -119,7 +120,7 @@
     $('next').addEventListener('click', () => select(cur + 1, started));
     const sk = $('seek');
     sk.addEventListener('input', () => { seeking = true; if (aud.duration) $('tcur').textContent = fmt(sk.value / 1000 * aud.duration); });
-    sk.addEventListener('change', () => { if (aud.duration) aud.currentTime = sk.value / 1000 * aud.duration; seeking = false; });
+    sk.addEventListener('change', () => { if (aud.duration) aud.currentTime = sk.value / 1000 * aud.duration; seeking = false; if (VFX.resetBarGrid) VFX.resetBarGrid(true); });
     $('vol').addEventListener('input', e => { aud.volume = e.target.value / 100; });
     aud.volume = 0.85;
 
@@ -129,13 +130,33 @@
     $('tab').addEventListener('click', () => showPlayer(true));
     if (matchMedia('(max-width:600px)').matches) showPlayer(false);
 
-    // options panel (dat.GUI, restyled)
+    // options panel (dat.GUI, restyled): sits below the header so [OPTIONS] stays tappable
+    function placeOpts() {
+        const y = Math.ceil($('top').getBoundingClientRect().bottom);
+        document.documentElement.style.setProperty('--opts-top', y + 'px');
+    }
     function opts(v) {
         body.classList.toggle('opts', v);
         $('btn-opts').setAttribute('aria-pressed', v);
         if (v && window.vfxGUI) window.vfxGUI.open();
+        if (v) placeOpts();
     }
     $('btn-opts').addEventListener('click', () => opts(!body.classList.contains('opts')));
+    placeOpts();
+    window.addEventListener('resize', placeOpts);
+    if (window.visualViewport) visualViewport.addEventListener('resize', placeOpts);
+    // a tap outside the panel (and not on [OPTIONS]) closes it and is swallowed so it does not splat
+    document.addEventListener('pointerdown', e => {
+        if (!body.classList.contains('opts')) return;
+        const t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('#btn-opts') || t.closest('.dg')) return;
+        if ($('help').classList.contains('show') && t.closest('#help')) return;
+        opts(false);
+        if (t.closest('#top')) return; // let FULLSCREEN / back still work
+        e.preventDefault();
+        e.stopPropagation();
+    }, true);
 
     // full screen: Fullscreen API on documentElement so the player tab stays in the tree.
     // iOS iPhone has no Fullscreen API, so fall back to an immersive mode with the same chrome.
@@ -174,10 +195,31 @@
         else if (!v && was && !fsEl()) exitFsChrome();
     }
     function toggleFS() { (fsEl() || body.classList.contains('immersive')) ? exitFS() : enterFS(); }
-    document.addEventListener('fullscreenchange', fsSync);
-    document.addEventListener('webkitfullscreenchange', fsSync);
+    document.addEventListener('fullscreenchange', () => { fsSync(); placeOpts(); });
+    document.addEventListener('webkitfullscreenchange', () => { fsSync(); placeOpts(); });
     $('btn-fs').addEventListener('click', toggleFS);
     $('fsx-btn').addEventListener('click', exitFS);
+
+    // on-page random-splats circle (moved out of the OPTIONS menu)
+    const splatBtn = $('splat-btn');
+    function flashSplat () {
+        if (!window.FLUID || !FLUID.randomSplats) return;
+        FLUID.randomSplats();
+        splatBtn.classList.add('flash');
+        clearTimeout(flashSplat.t);
+        flashSplat.t = setTimeout(() => splatBtn.classList.remove('flash'), 180);
+    }
+    splatBtn.addEventListener('click', flashSplat);
+
+    // help dialog
+    function help (v) {
+        $('help').classList.toggle('show', v);
+        $('help').setAttribute('aria-hidden', v ? 'false' : 'true');
+        if (v) $('help-x').focus();
+    }
+    window.openVFXHelp = () => help(true);
+    $('help-x').addEventListener('click', () => help(false));
+    $('help').addEventListener('click', e => { if (e.target.id === 'help') help(false); });
     // tapping the smoke while in fullscreen briefly re-shows the exit button
     $('fx').addEventListener('pointerdown', () => { if (body.classList.contains('fs') || body.classList.contains('immersive')) hintExit(); });
 
@@ -194,6 +236,8 @@
         if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.code !== 'Space') return;
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         const g = !$('gate').classList.contains('gone');
+        if ($('help').classList.contains('show') && (e.code === 'Escape' || e.code === 'KeyO')) { e.preventDefault(); help(false); return; }
+        if (e.code === 'Escape') { help(false); return; }
         if (g && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); go(true); return; }
         switch (e.code) {
             case 'Space': e.preventDefault(); toggle(); break;

@@ -15,7 +15,7 @@ button[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none}
 button:focus-visible,input:focus-visible,#list .tr:focus-visible{outline:2px dashed var(--acc);outline-offset:2px}
 .dim{color:var(--dim)}
 
-#top{position:fixed;z-index:10;top:0;left:0;right:0;display:flex;align-items:center;gap:.8em;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));
+#top{position:fixed;z-index:13;top:0;left:0;right:0;display:flex;align-items:center;gap:.8em;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));
   background:linear-gradient(to bottom,rgba(0,0,0,.65),transparent);pointer-events:none}
 #top>*{pointer-events:auto}
 #brand{color:var(--br);letter-spacing:.12em;flex:1;text-align:center;pointer-events:none}
@@ -69,9 +69,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:18px;background:var(--br);
 body.pl-hidden #player{transform:translateX(calc(-100% - 20px));opacity:0;pointer-events:none}
 body.pl-hidden #tab{transform:none}
 
-#toast{position:fixed;z-index:12;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.3s;pointer-events:none;
+#toast{position:fixed;z-index:12;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,0);opacity:0;
+  transition:opacity 2.6s ease-out,transform 2.6s ease-out;pointer-events:none;
   background:rgba(0,9,12,.8);border:1px solid var(--fg);padding:.2em .8em;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--br)}
-#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.show{opacity:1;transition:opacity .3s ease,transform .3s ease}
 #fsx{position:fixed;z-index:12;top:max(48px,calc(env(safe-area-inset-top) + 40px));right:10px;display:none;opacity:.0;transition:opacity .4s}
 #fsx.show{opacity:.9}
 body.fs #fsx,body.immersive #fsx{display:block}
@@ -79,18 +80,38 @@ body.fs #fsx,body.immersive #fsx{display:block}
 /* fullscreen keeps the header (OPTIONS + FULLSCREEN) and the player tab reachable; only the credit is hidden */
 body.fs #credit,body.immersive #credit{display:none}
 
+/* random-splats circle: thin cyan outline, no text, flashes white when tapped */
+#splat-btn{position:fixed;z-index:10;right:max(14px,env(safe-area-inset-right));top:42%;
+  width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--fg);background:transparent;
+  box-shadow:none;text-shadow:none;min-height:44px}
+@media (hover:hover){#splat-btn:hover{background:transparent;color:inherit;border-color:var(--br);box-shadow:0 0 8px var(--fg)}}
+#splat-btn:focus-visible{outline:2px dashed var(--acc);outline-offset:3px}
+#splat-btn.flash{border-color:#fff;background:rgba(255,255,255,.45);box-shadow:0 0 10px #fff}
+
+#help{position:fixed;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.4);padding:16px;touch-action:manipulation}
+#help.show{display:flex}
+#help .hbox{max-width:min(520px,94vw);max-height:min(80vh,740px);overflow:auto;padding:1.5em 1em 1em;
+  background:rgba(0,9,12,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#help .hbox .hide{position:absolute;top:-.55em;right:.6em;padding:0 .3em;min-height:0;line-height:1.1}
+#help .hbody{font-size:.95em;line-height:1.3}
+#help .hbody p{margin:.4em 0}
+#help .hbody b{color:var(--br);font-weight:normal}
+@media (max-width:600px){#help .hbox{max-height:min(86vh,740px);font-size:.95em} #help .hbody{font-size:1em}}
+
 #credit{position:fixed;z-index:9;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:.68em;text-shadow:none;opacity:.4}
 #credit a{color:inherit}
 @media (hover:hover){#credit:hover{opacity:.9} #credit a:hover{background:transparent;color:var(--br);text-shadow:none}}
 
 /* dat.GUI = the options panel, restyled; opened by the [OPTIONS] button */
-.dg.ac{z-index:11!important;top:44px!important;right:8px;display:none}
+.dg.ac{z-index:11!important;top:var(--opts-top,48px)!important;right:8px;display:none}
 body.opts .dg.ac{display:block}
-.dg.main{background:rgba(0,9,12,.5);border:2px double var(--br);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);max-height:calc(100vh - 60px);overflow-y:auto;overflow-x:hidden;
+.dg.main{background:rgba(0,9,12,.5);border:2px double var(--br);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  max-height:calc(100vh - var(--opts-top,48px) - 8px);max-height:calc(100dvh - var(--opts-top,48px) - 8px);
+  overflow-y:auto;overflow-x:hidden;
   text-shadow:0 0 3px rgba(111,246,255,.8),0 1px 2px rgba(0,0,0,.85)}
 .dg{font:16px/1 "VT323","DejaVu Sans Mono",monospace!important}
 .dg .property-name{overflow:visible}
-.dg.main .close-button{background:var(--fg);color:var(--bg);text-shadow:none}
+.dg.main .close-button{display:none!important}
 .dg li:not(.folder),.dg .cr{background:rgba(0,9,12,.48)!important;border-bottom:1px solid #12363c}
 .dg .cr.number input[type=text]{background:rgba(0,29,36,.7);color:var(--br)}
 .dg .c select{background:rgba(0,29,36,.7);color:var(--br)}

@@ -61,9 +61,41 @@
   <div id="list" role="list" aria-label="Track list"></div>
 </section>
 <button id="tab" aria-label="Show player" title="Show player (H)"><span>&#9835; PLAYER</span></button>
+<button id="splat-btn" type="button" aria-label="Random splats" title="Random splats (R)"></button>
 
 <div id="toast"></div>
 <div id="fsx"><button id="fsx-btn">[X] EXIT FULL SCREEN</button></div>
+
+<div id="help" role="dialog" aria-label="Help" aria-modal="true" aria-hidden="true">
+  <div class="hbox win">
+    <h2 class="wt"><span>HELP</span></h2>
+    <button id="help-x" class="hide" type="button" aria-label="Close help" title="Close (Esc)">[X]</button>
+    <div class="hbody">
+      <p><b>quality</b> — how sharp the smoke looks. Turn it down if the page is slow.</p>
+      <p><b>sim resolution</b> — how detailed the fluid motion is.</p>
+      <p><b>density diffusion</b> — how quickly the smoke fades.</p>
+      <p><b>velocity diffusion</b> — how quickly motion dies out.</p>
+      <p><b>pressure</b> — how dense and incompressible the fluid feels.</p>
+      <p><b>vorticity</b> — how swirly the smoke is. Music also pushes this.</p>
+      <p><b>splat radius</b> — size of each burst. Music bursts scale from this.</p>
+      <p><b>shading</b> — lighting on the smoke.</p>
+      <p><b>paused</b> — freeze the simulation (P).</p>
+      <p><b>bass response</b> — strength of the low-end, vertical bursts (the +).</p>
+      <p><b>mid response</b> — strength of mid/vocal bursts toward the corners (the X).</p>
+      <p><b>high response</b> — strength of the high-end, horizontal bursts (the +).</p>
+      <p><b>reactivity</b> — how much the music drives the smoke overall.</p>
+      <p><b>beat sensitivity</b> — how easily a kick is detected.</p>
+      <p><b>color randomness</b> — 0 follows the music colors; higher is more random per burst.</p>
+      <p><b>auto splats</b> — on/off. When on, a random burst fires on the track's beat grid.</p>
+      <p><b>splat rate</b> — every 1 bar or every 1/2 bar (4/4, from the track BPM). Only used while auto splats is on.</p>
+      <p><b>Restore defaults</b> — put every setting back to the start values.</p>
+      <p><b>The circle</b> — tap the small circle on the right for a random burst, same as the R key.</p>
+      <p><b>[FULLSCREEN]</b> — fill the screen (F). The player tab, options, and circle stay available.</p>
+      <p><b>PLAYER tab</b> — show or hide the track list (H).</p>
+      <p><b>[OPTIONS]</b> — this menu (O).</p>
+    </div>
+  </div>
+</div>
 
 <div id="gate" role="dialog" aria-label="Start">
   <div class="gbox win">
