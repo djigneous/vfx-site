@@ -27,14 +27,9 @@
 <canvas id="fx"></canvas>
 <div id="scan"></div>
 
-<header id="top">
-  <a id="back" href="https://thomasgrim.com/">&lt; thomasgrim.com</a>
-  <span id="brand">tomGRIM // VFX</span>
-  <span id="topbtns">
-    <button id="btn-opts" aria-pressed="false" title="Simulation and audio options (O)">[OPTIONS]</button>
-    <button id="btn-fs" title="Full screen (F)">[FULLSCREEN]</button>
-  </span>
-</header>
+<a id="home-tab" class="edge-tab left" href="https://thomasgrim.com/" title="thomasgrim.com"><span>&lt; HOME</span></a>
+<button id="btn-opts" class="edge-tab right" type="button" aria-pressed="false" title="Simulation and audio options (O)"><span>&#x2699; OPTIONS</span></button>
+<button id="btn-fs" class="edge-tab right" type="button" aria-pressed="false" title="Full screen (F)"><span>&#x26F6; FULLSCREEN</span></button>
 
 <section id="player" class="win" aria-label="Music player">
   <h2 class="wt"><span>PLAYER</span></h2>
@@ -60,8 +55,10 @@
   </div>
   <div id="list" role="list" aria-label="Track list"></div>
 </section>
-<button id="tab" aria-label="Show player" title="Show player (H)"><span>&#9835; PLAYER</span></button>
-<button id="splat-btn" type="button" aria-label="Random splats" title="Random splats (R)"></button>
+<button id="tab" class="edge-tab left" aria-label="Show player" title="Show player (H)"><span>&#9835; PLAYER</span></button>
+<button id="splat-btn" type="button" aria-label="Random splats" title="Random splats (R)">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
+</button>
 
 <div id="toast"></div>
 <div id="fsx"><button id="fsx-btn">[X] EXIT FULL SCREEN</button></div>
@@ -84,15 +81,17 @@
       <p><b>mid response</b> — strength of mid/vocal bursts toward the corners (the X).</p>
       <p><b>high response</b> — strength of the high-end, horizontal bursts (the +).</p>
       <p><b>reactivity</b> — how much the music drives the smoke overall.</p>
+      <p><b>speed</b> — overall motion multiplier. 1 is the default calmer level; raise it for faster smoke, lower it to settle down.</p>
       <p><b>beat sensitivity</b> — how easily a kick is detected.</p>
       <p><b>color randomness</b> — 0 follows the music colors; higher is more random per burst.</p>
       <p><b>auto splats</b> — on/off. When on, a random burst fires on the track's beat grid.</p>
       <p><b>splat rate</b> — every 1 bar or every 1/2 bar (4/4, from the track BPM). Only used while auto splats is on.</p>
       <p><b>Restore defaults</b> — put every setting back to the start values.</p>
-      <p><b>The circle</b> — tap the small circle on the right for a random burst, same as the R key.</p>
-      <p><b>[FULLSCREEN]</b> — fill the screen (F). The player tab, options, and circle stay available.</p>
+      <p><b>The + circle</b> — tap the small circle on the right for a random burst, same as the R key.</p>
+      <p><b>HOME tab</b> — return to thomasgrim.com.</p>
+      <p><b>FULLSCREEN tab</b> — fill the screen (F). The edge tabs and circle stay available. It reads EXIT while you are in full screen.</p>
       <p><b>PLAYER tab</b> — show or hide the track list (H).</p>
-      <p><b>[OPTIONS]</b> — this menu (O).</p>
+      <p><b>OPTIONS tab</b> — this menu (O).</p>
     </div>
   </div>
 </div>

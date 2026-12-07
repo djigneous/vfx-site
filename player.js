@@ -125,27 +125,54 @@
     aud.volume = 0.85;
 
     // collapse / expand
-    function showPlayer(v) { body.classList.toggle('pl-hidden', !v); }
+    function showPlayer(v) { body.classList.toggle('pl-hidden', !v); placeEdgeChrome(); }
     $('pl-hide').addEventListener('click', () => showPlayer(false));
     $('tab').addEventListener('click', () => showPlayer(true));
     if (matchMedia('(max-width:600px)').matches) showPlayer(false);
 
-    // options panel (dat.GUI, restyled): sits below the header so [OPTIONS] stays tappable
-    function placeOpts() {
-        const y = Math.ceil($('top').getBoundingClientRect().bottom);
-        document.documentElement.style.setProperty('--opts-top', y + 'px');
+    // edge chrome: keep the + circle lined up with the PLAYER tab, stack FULLSCREEN
+    // under OPTIONS, and park the options panel beside the OPTIONS tab (not over it).
+    function placeEdgeChrome() {
+        const tab = $('tab'), splat = $('splat-btn'), optsBtn = $('btn-opts'), fsBtn = $('btn-fs');
+        const tr = tab.getBoundingClientRect();
+        const or = optsBtn.getBoundingClientRect();
+        fsBtn.style.top = Math.round(or.bottom + 8) + 'px';
+        let cy = tr.top + tr.height / 2;
+        const btnH = splat.offsetHeight || 44;
+        const player = $('player');
+        const playerOpen = !body.classList.contains('pl-hidden');
+        if (playerOpen) {
+            // use the resting box, not the in-slide transform, so the circle lifts as soon as the player opens
+            const cs = getComputedStyle(player);
+            const bottom = parseFloat(cs.bottom) || 12;
+            const left = parseFloat(cs.left) || 0;
+            const top = window.innerHeight - bottom - player.offsetHeight;
+            const right = left + player.offsetWidth;
+            if (right > window.innerWidth - 70 && top < cy + btnH / 2 + 8) {
+                cy = top - 8 - btnH / 2;
+            }
+        }
+        if (cy < btnH / 2 + 8) cy = btnH / 2 + 8;
+        splat.style.top = cy + 'px';
+        splat.style.bottom = 'auto';
+        splat.style.transform = 'translateY(-50%)';
+        const gap = 6;
+        document.documentElement.style.setProperty('--opts-top', Math.max(0, Math.round(or.top)) + 'px');
+        document.documentElement.style.setProperty('--opts-right', Math.max(0, Math.round(window.innerWidth - or.left + gap)) + 'px');
     }
     function opts(v) {
         body.classList.toggle('opts', v);
         $('btn-opts').setAttribute('aria-pressed', v);
         if (v && window.vfxGUI) window.vfxGUI.open();
-        if (v) placeOpts();
+        if (v) placeEdgeChrome();
     }
     $('btn-opts').addEventListener('click', () => opts(!body.classList.contains('opts')));
-    placeOpts();
-    window.addEventListener('resize', placeOpts);
-    if (window.visualViewport) visualViewport.addEventListener('resize', placeOpts);
-    // a tap outside the panel (and not on [OPTIONS]) closes it and is swallowed so it does not splat
+    placeEdgeChrome();
+    window.addEventListener('resize', placeEdgeChrome);
+    if (window.visualViewport) visualViewport.addEventListener('resize', placeEdgeChrome);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeEdgeChrome);
+    $('player').addEventListener('transitionend', ev => { if (ev.propertyName === 'transform' || ev.propertyName === 'opacity') placeEdgeChrome(); });
+    // a tap outside the panel (and not on OPTIONS) closes it and is swallowed so it does not splat
     document.addEventListener('pointerdown', e => {
         if (!body.classList.contains('opts')) return;
         const t = e.target;
@@ -153,7 +180,7 @@
         if (t.closest('#btn-opts') || t.closest('.dg')) return;
         if ($('help').classList.contains('show') && t.closest('#help')) return;
         opts(false);
-        if (t.closest('#top')) return; // let FULLSCREEN / back still work
+        if (t.closest('#btn-fs') || t.closest('#home-tab') || t.closest('#tab') || t.closest('#splat-btn')) return;
         e.preventDefault();
         e.stopPropagation();
     }, true);
@@ -171,12 +198,20 @@
     function exitFsChrome() {
         if (fsPrevPlayer !== undefined) { showPlayer(fsPrevPlayer); fsPrevPlayer = undefined; }
     }
+    function syncFsTab() {
+        const on = !!(fsEl() || body.classList.contains('immersive'));
+        $('btn-fs').innerHTML = on ? '<span>&#x2715; EXIT</span>' : '<span>&#x26F6; FULLSCREEN</span>';
+        $('btn-fs').setAttribute('aria-pressed', on);
+        $('btn-fs').title = on ? 'Exit full screen (F)' : 'Full screen (F)';
+        placeEdgeChrome();
+    }
     function fsSync() {
         const on = !!fsEl();
         const was = body.classList.contains('fs');
         body.classList.toggle('fs', on);
         if (on && !was) enterFsChrome();
         else if (!on && was && !body.classList.contains('immersive')) exitFsChrome();
+        syncFsTab();
     }
     function hintExit() { const x = $('fsx'); x.classList.add('show'); clearTimeout(hintExit.t); hintExit.t = setTimeout(() => x.classList.remove('show'), 3000); }
     function enterFS() {
@@ -193,10 +228,11 @@
         body.classList.toggle('immersive', v);
         if (v && !was) enterFsChrome();
         else if (!v && was && !fsEl()) exitFsChrome();
+        syncFsTab();
     }
     function toggleFS() { (fsEl() || body.classList.contains('immersive')) ? exitFS() : enterFS(); }
-    document.addEventListener('fullscreenchange', () => { fsSync(); placeOpts(); });
-    document.addEventListener('webkitfullscreenchange', () => { fsSync(); placeOpts(); });
+    document.addEventListener('fullscreenchange', () => { fsSync(); placeEdgeChrome(); });
+    document.addEventListener('webkitfullscreenchange', () => { fsSync(); placeEdgeChrome(); });
     $('btn-fs').addEventListener('click', toggleFS);
     $('fsx-btn').addEventListener('click', exitFS);
 

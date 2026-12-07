@@ -93,7 +93,7 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1 };
+const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SPEED: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1 };
 config.CURL = vfxBase.CURL;
 
 function clonePlain (src) {
@@ -219,6 +219,7 @@ function startGUI () {
     audioFolder.add(vfxBase, 'MID', 0, 2.0).name('mid response');
     audioFolder.add(vfxBase, 'HIGH', 0, 2.0).name('high response');
     audioFolder.add(vfxBase, 'REACT', 0, 2.0).name('reactivity');
+    audioFolder.add(vfxBase, 'SPEED', 0.25, 2.0).name('speed');
     audioFolder.add(vfxBase, 'SENSE', 0.5, 2.5).name('beat sensitivity');
     audioFolder.add(vfxBase, 'COLOR_RAND', 0, 1.0).name('color randomness');
     const autoCtrl = audioFolder.add(vfxBase, 'AUTO_SPLATS').name('auto splats');
@@ -1437,8 +1438,9 @@ function multipleSplats (amount) {
         color.b *= 10.0;
         const x = Math.random();
         const y = Math.random();
-        const dx = 1000 * (Math.random() - 0.5);
-        const dy = 1000 * (Math.random() - 0.5);
+        const spd = Math.max(0.25, Math.min(2, vfxBase.SPEED == null ? 1 : vfxBase.SPEED));
+        const dx = 1000 * (Math.random() - 0.5) * spd;
+        const dy = 1000 * (Math.random() - 0.5) * spd;
         splat(x, y, dx, dy, color);
     }
 }

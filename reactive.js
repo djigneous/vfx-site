@@ -4,9 +4,9 @@
   Web Audio AnalyserNode -> bands, drawn from the centre outward:
     bass   (35-150 Hz)     onset + energy -> big vertical bursts (the +)
     mids   (300-3 kHz)     vocals/mids    -> medium diagonal bursts to the corners (the X)
-    highs  (3.5-12 kHz)    energy         -> many small horizontal bursts (the +)
+    highs  (3.5-12 kHz)    energy         -> small horizontal bursts (the +)
     centroid + highs       -> color hue (COLOR_RAND adds per-splat hue/sat jitter)
-    overall energy         -> vorticity (CURL) and bloom intensity
+    overall energy         -> vorticity (CURL) and bloom intensity (softened; SPEED scales motion)
   Auto splats fire the random-burst function on a 4/4 bar grid from the track BPM,
   phase-aligned to detected kicks when possible, otherwise to the track start.
   With no music playing there is a gentle ambient drift.
@@ -72,7 +72,8 @@
         const h = ((hue + (Math.random() - 0.5) * 2 * r) % 1 + 1) % 1;
         const sat = 1 - r * Math.random() * 0.55;
         const c = F.HSVtoRGB(h, sat, 1);
-        F.splat(x, y, dx, dy, { r: c.r * val, g: c.g * val, b: c.b * val }, radius);
+        const spd = clamp(base.SPEED == null ? 1 : base.SPEED, 0.25, 2);
+        F.splat(x, y, dx * spd, dy * spd, { r: c.r * val, g: c.g * val, b: c.b * val }, radius);
         S.splats++;
         if (kind && S.bandSplats[kind] != null) S.bandSplats[kind]++;
     }
@@ -177,7 +178,9 @@
         const amb = live ? 0.08 : 1;
 
         const e = live ? S.eNorm : 0.15;
-        const curlT = base.CURL * (0.55 + (e - 0.3) * 1.5 * react + 0.45 * react * e);
+        const spd = clamp(base.SPEED == null ? 1 : base.SPEED, 0.25, 2);
+        // softened energy->vorticity: less swirl climb on loud passages; SPEED scales the coupling
+        const curlT = base.CURL * (0.5 + (e - 0.3) * 0.75 * react * spd + 0.22 * react * e * spd);
         const bloomT = base.BLOOM_INTENSITY * (0.75 + e * 0.65 * react);
         cfg.CURL += (curlT - cfg.CURL) * Math.min(1, dt * 6);
         cfg.BLOOM_INTENSITY += (bloomT - cfg.BLOOM_INTENSITY) * Math.min(1, dt * 8);
@@ -194,24 +197,24 @@
         if (on.kick > 0) {
             S.lastKick = S.t; S.onsets++; S.beatPulse = on.kick;
             const st = on.kick;
-            const n = Math.min(4, 2 + Math.round(st * (0.6 + 0.8 * bassR)));
+            const n = Math.min(3, 2 + Math.round(st * (0.4 + 0.5 * bassR)));
             S.hue += 0.03;
             for (let i = 0; i < n && budget > 0; i++, budget--) {
                 const dir = (i % 2 === 0) ? 1 : -1;
                 const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.18);
                 const x = 0.5 + (Math.random() - 0.5) * 0.05;
                 const y = 0.5 + dir * (0.02 + Math.random() * 0.06);
-                const f = (3800 + 10000 * st) * (0.7 + 0.4 * react) * bassR;
+                const f = (2880 + 7440 * st) * (0.65 + 0.4 * react) * bassR;
                 emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.32 + st * 0.6, cfg.SPLAT_RADIUS * (1.35 + st * 1.25) * (0.75 + 0.25 * bassR), 'bass');
             }
         }
         if (live && bassR > 0) {
-            S.acc.lo += Math.pow(nB, 1.35) * dt * 8 * react * bassR;
+            S.acc.lo += Math.pow(nB, 1.35) * dt * 5 * react * bassR * spd;
             while (S.acc.lo >= 1 && budget > 0) {
                 S.acc.lo -= 1; budget--;
                 const dir = Math.random() < 0.5 ? 1 : -1;
                 const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.2);
-                const f = (2000 + 4500 * nB) * bassR;
+                const f = (1320 + 2880 * nB) * bassR;
                 emit(0.5 + (Math.random() - 0.5) * 0.04, 0.5 + dir * 0.03, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.2 + nB * 0.3, cfg.SPLAT_RADIUS * (0.9 + nB * 0.5), 'bass');
             }
             S.acc.lo = Math.min(S.acc.lo, 2);
@@ -221,26 +224,26 @@
 
         if (live) {
             // MIDS / VOCALS: diagonal outward to the four corners — the X, medium
-            S.acc.mid += Math.pow(nM, 1.15) * dt * 22 * react * midR;
+            S.acc.mid += Math.pow(nM, 1.15) * dt * 14 * react * midR * spd;
             while (S.acc.mid >= 1 && budget > 0) {
                 S.acc.mid -= 1; budget--;
                 const corners = [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4];
                 const ang = jitter(corners[(S.bandSplats.mid) % 4], 0.2);
                 const x = 0.5 + Math.cos(ang) * 0.05, y = 0.5 + Math.sin(ang) * 0.05;
-                const f = (1400 + 3200 * nM) * midR * (0.75 + 0.25 * react);
+                const f = (960 + 2160 * nM) * midR * (0.75 + 0.25 * react);
                 emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue + 0.16, 0.18 + nM * 0.35, cfg.SPLAT_RADIUS * 0.62, 'mid');
             }
             S.acc.mid = Math.min(S.acc.mid, 3);
 
-            // HIGHS: many small horizontal outward bursts (left / right) — the +
-            S.acc.hi += Math.pow(nH, 1.05) * dt * 48 * react * highR;
+            // HIGHS: small horizontal outward bursts (left / right) — the +
+            S.acc.hi += Math.pow(nH, 1.05) * dt * 22 * react * highR * spd;
             while (S.acc.hi >= 1 && budget > 0) {
                 S.acc.hi -= 1; budget--;
                 const dir = Math.random() < 0.5 ? 1 : -1;
                 const ang = jitter(dir > 0 ? 0 : Math.PI, 0.2);
                 const x = 0.5 + dir * (0.02 + Math.random() * 0.07);
                 const y = 0.5 + (Math.random() - 0.5) * 0.05;
-                const f = (500 + 1600 * nH) * highR;
+                const f = (336 + 840 * nH) * highR;
                 emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue + 0.3 + Math.random() * 0.08, 0.12 + nH * 0.3, cfg.SPLAT_RADIUS * 0.14, 'high');
             }
             S.acc.hi = Math.min(S.acc.hi, 5);

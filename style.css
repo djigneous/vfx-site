@@ -15,12 +15,19 @@ button[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none}
 button:focus-visible,input:focus-visible,#list .tr:focus-visible{outline:2px dashed var(--acc);outline-offset:2px}
 .dim{color:var(--dim)}
 
-#top{position:fixed;z-index:13;top:0;left:0;right:0;display:flex;align-items:center;gap:.8em;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));
-  background:linear-gradient(to bottom,rgba(0,0,0,.65),transparent);pointer-events:none}
-#top>*{pointer-events:auto}
-#brand{color:var(--br);letter-spacing:.12em;flex:1;text-align:center;pointer-events:none}
-#topbtns{display:flex;gap:.4em}
-#topbtns button{min-height:32px;background:rgba(0,9,12,.7)}
+/* edge tabs share the PLAYER pop-out look: dark, vertical type, thin border, flush to the screen edge */
+.edge-tab{position:fixed;z-index:13;padding:.5em .35em;writing-mode:vertical-rl;letter-spacing:.1em;min-height:110px;
+  background:rgba(0,9,12,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid #000;box-shadow:none;color:var(--br);text-decoration:none;font:inherit;line-height:1.1;
+  text-shadow:0 0 3px rgba(111,246,255,.9),0 0 8px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9);
+  touch-action:manipulation;cursor:pointer}
+.edge-tab.left{left:0;border-left:none}
+.edge-tab.right{right:0;left:auto;border-right:none}
+#home-tab{top:env(safe-area-inset-top,0px)}
+#btn-opts{top:env(safe-area-inset-top,0px)}
+#btn-fs{top:calc(env(safe-area-inset-top,0px) + 118px)}
+@media (hover:hover){.edge-tab:hover{background:var(--fg);color:var(--bg);text-shadow:none}}
+.edge-tab[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none}
 
 .win{border:2px double var(--br);padding:1.1em .8em .7em;position:relative;background:rgba(0,9,12,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   box-shadow:0 0 14px -6px var(--fg) inset,0 0 8px -2px var(--fg)}
@@ -61,11 +68,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:18px;background:var(--br);
 #list .tr.on .n,#list .tr.on .b{color:var(--bg)}
 #list .grp.shut .tr{display:none}
 
-/* collapsed: a small tab on the left screen edge */
-#tab{position:fixed;z-index:10;left:0;bottom:max(90px,env(safe-area-inset-bottom));padding:.5em .35em;writing-mode:vertical-rl;transform:translateX(-110%);transition:transform .28s ease;
-  background:rgba(0,9,12,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);letter-spacing:.1em;min-height:110px;
-  border:1px solid #000;border-left:none;box-shadow:none;
-  text-shadow:0 0 3px rgba(111,246,255,.9),0 0 8px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9)}
+#tab{bottom:max(90px,env(safe-area-inset-bottom));transform:translateX(-110%);transition:transform .28s ease}
 body.pl-hidden #player{transform:translateX(calc(-100% - 20px));opacity:0;pointer-events:none}
 body.pl-hidden #tab{transform:none}
 
@@ -73,20 +76,23 @@ body.pl-hidden #tab{transform:none}
   transition:opacity 2.6s ease-out,transform 2.6s ease-out;pointer-events:none;
   background:rgba(0,9,12,.8);border:1px solid var(--fg);padding:.2em .8em;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--br)}
 #toast.show{opacity:1;transition:opacity .3s ease,transform .3s ease}
-#fsx{position:fixed;z-index:12;top:max(48px,calc(env(safe-area-inset-top) + 40px));right:10px;display:none;opacity:.0;transition:opacity .4s}
+#fsx{position:fixed;z-index:12;top:max(10px,env(safe-area-inset-top));left:50%;right:auto;transform:translateX(-50%);display:none;opacity:.0;transition:opacity .4s}
 #fsx.show{opacity:.9}
 body.fs #fsx,body.immersive #fsx{display:block}
 
-/* fullscreen keeps the header (OPTIONS + FULLSCREEN) and the player tab reachable; only the credit is hidden */
+/* fullscreen keeps the edge tabs and circle reachable; only the credit is hidden */
 body.fs #credit,body.immersive #credit{display:none}
 
-/* random-splats circle: thin cyan outline, no text, flashes white when tapped */
-#splat-btn{position:fixed;z-index:10;right:max(14px,env(safe-area-inset-right));top:42%;
+/* random-splats circle: bottom right, vertically aligned with the PLAYER tab; thin cyan + inside */
+#splat-btn{position:fixed;z-index:12;right:max(12px,env(safe-area-inset-right));
+  bottom:calc(max(90px,env(safe-area-inset-bottom)) + 55px - 22px);top:auto;
   width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--fg);background:transparent;
-  box-shadow:none;text-shadow:none;min-height:44px}
-@media (hover:hover){#splat-btn:hover{background:transparent;color:inherit;border-color:var(--br);box-shadow:0 0 8px var(--fg)}}
+  box-shadow:none;text-shadow:none;min-height:44px;color:var(--fg);
+  display:flex;align-items:center;justify-content:center}
+#splat-btn svg{display:block;pointer-events:none}
+@media (hover:hover){#splat-btn:hover{background:transparent;color:var(--br);border-color:var(--br);box-shadow:0 0 8px var(--fg)}}
 #splat-btn:focus-visible{outline:2px dashed var(--acc);outline-offset:3px}
-#splat-btn.flash{border-color:#fff;background:rgba(255,255,255,.45);box-shadow:0 0 10px #fff}
+#splat-btn.flash{border-color:#fff;color:#fff;background:rgba(255,255,255,.45);box-shadow:0 0 10px #fff}
 
 #help{position:fixed;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.4);padding:16px;touch-action:manipulation}
 #help.show{display:flex}
@@ -103,10 +109,10 @@ body.fs #credit,body.immersive #credit{display:none}
 @media (hover:hover){#credit:hover{opacity:.9} #credit a:hover{background:transparent;color:var(--br);text-shadow:none}}
 
 /* dat.GUI = the options panel, restyled; opened by the [OPTIONS] button */
-.dg.ac{z-index:11!important;top:var(--opts-top,48px)!important;right:8px;display:none}
+.dg.ac{z-index:11!important;top:var(--opts-top,8px)!important;right:var(--opts-right,44px)!important;left:auto!important;bottom:auto!important;width:auto!important;height:auto!important;display:none}
 body.opts .dg.ac{display:block}
 .dg.main{background:rgba(0,9,12,.5);border:2px double var(--br);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
-  max-height:calc(100vh - var(--opts-top,48px) - 8px);max-height:calc(100dvh - var(--opts-top,48px) - 8px);
+  max-height:calc(100vh - var(--opts-top,8px) - 8px);max-height:calc(100dvh - var(--opts-top,8px) - 8px);
   overflow-y:auto;overflow-x:hidden;
   text-shadow:0 0 3px rgba(111,246,255,.8),0 1px 2px rgba(0,0,0,.85)}
 .dg{font:16px/1 "VT323","DejaVu Sans Mono",monospace!important}
@@ -130,13 +136,9 @@ button.link{border:none;background:none;color:var(--dim);text-decoration:underli
   html,body{font-size:18px}
   #player{width:calc(100vw - 16px);left:8px;bottom:8px}
   #list{max-height:26vh}
-  #back{font-size:.95em}
-  #brand{display:none}
-  #top{justify-content:space-between}
-  .dg.ac{right:4px}
+  .dg.main{width:240px!important}
 }
 @media (prefers-reduced-motion:reduce){.go{animation:none}}
-#topbtns button[aria-pressed=true]{background:var(--fg);color:var(--bg);text-shadow:none}
 .dg .cr.number .slider-fg{background:var(--fg)!important}
 .dg .cr.number:hover .slider-fg{background:var(--br)!important}
 .dg .cr.number input[type=text]{color:var(--fg)!important}
