@@ -82,6 +82,9 @@ body.mic #vu{display:block}
   background:rgba(0,9,12,.7);border:1px solid #000;color:var(--br);padding:.15em .5em;white-space:nowrap;
   text-shadow:0 0 3px rgba(111,246,255,.8),0 1px 2px rgba(0,0,0,.85)}
 #mic-msg.show{display:block}
+#mic-msg.show.action{pointer-events:auto;cursor:pointer}
+.dg .src-note-row{border-left:3px solid transparent!important;padding:0 4px 6px}
+.dg .src-note{font-size:10px;line-height:1.35;color:var(--dim);white-space:normal;text-transform:none}
 
 #toast{position:fixed;z-index:12;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,0);opacity:0;
   transition:opacity 2.6s ease-out,transform 2.6s ease-out;pointer-events:none;

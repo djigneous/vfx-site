@@ -204,10 +204,17 @@
         if (v) placeEdgeChrome();
     }
     $('btn-opts').addEventListener('click', () => opts(!body.classList.contains('opts')));
+    function enablePendingInput () {
+        if (window.VFX && VFX.pendingInput && VFX.noteGesture) VFX.noteGesture();
+    }
     $('mic-tab').addEventListener('click', () => {
-        const on = !(window.VFX && VFX.micOn);
+        if (window.VFX && VFX.pendingInput === 'mic') { VFX.noteGesture(); return; }
+        const on = !(window.VFX && VFX.micOn && VFX.source === 'mic');
         if (window.VFX && VFX.setSource) VFX.setSource(on ? 'mic' : 'player');
     });
+    const micMsg = $('mic-msg');
+    if (micMsg) micMsg.addEventListener('click', enablePendingInput);
+    $('fx').addEventListener('pointerdown', enablePendingInput);
     function syncStereoChrome() {
         const want = !!(window.FLUID && FLUID.base && FLUID.base.STEREO);
         const on = !!(want && window.innerWidth > window.innerHeight);
@@ -324,6 +331,13 @@
     // gate
     function go(music) {
         $('gate').classList.add('gone');
+        const src = (window.FLUID && FLUID.base && FLUID.base.SOURCE) || (window.VFX && (VFX.pendingInput || VFX.source));
+        const wantsInput = src === 'mic' || src === 'internal';
+        // CLICK TO START enables the pending mic/internal share; "no music" just opens the smoke (hint stays).
+        if (wantsInput) {
+            if (music) enablePendingInput();
+            return;
+        }
         if (music) { start().then(() => aud.play().catch(err => { console.warn(err); toast('tap play to start'); })); }
     }
     $('go').addEventListener('click', () => go(true));

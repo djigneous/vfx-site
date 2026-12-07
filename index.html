@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="vfx-version" content="20261207d">
+<meta name="vfx-version" content="20261207e">
 <meta name="theme-color" content="#000000">
 <title>tomGRIM // VFX: music-reactive fluid</title>
 <meta name="description" content="An interactive WebGL fluid and smoke visualizer that reacts to tomGRIM's music. Play any track, tap or drag to stir the smoke.">
@@ -21,8 +21,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261207d">
-<script src="dat.gui.min.js?v=20261207d"></script>
+<link rel="stylesheet" href="style.css?v=20261207e">
+<script src="dat.gui.min.js?v=20261207e"></script>
 </head>
 <body>
 <canvas id="fx"></canvas>
@@ -87,14 +87,15 @@
       <p><b>splat size</b> — size of each burst. Music bursts scale from this.</p>
       <p><b>shading</b> — lighting on the smoke.</p>
       <p><b>paused</b> — freeze the simulation (P).</p>
-      <p><b>bass</b> — strength of the low-end, horizontal bursts (the +).</p>
+      <p><b>bass</b> — strength of the low-end, vertical bursts (the +).</p>
       <p><b>mid</b> — strength of mid/vocal bursts toward the corners (the X).</p>
-      <p><b>high</b> — strength of the high-end, vertical bursts (the +).</p>
+      <p><b>high</b> — strength of the high-end, horizontal bursts (the +).</p>
       <p><b>reactivity</b> — how much the music drives the smoke overall.</p>
       <p><b>speed</b> — how hard each burst pushes the smoke, applied after the music is read. It does not change the bass / mid / high balance, reactivity, or beat sense. 0% is still; 100% is the strongest push.</p>
       <p><b>beat sense</b> — how easily a kick is heard. 0% ignores kicks.</p>
       <p><b>color rand</b> — 0% follows the music colors; 100% is fully random per burst.</p>
-      <p><b>source</b> — PLAYER uses the track; MIC listens to a microphone and pauses the player. Same bands, kicks, and + / X patterns.</p>
+      <p><b>source</b> — PLAYER uses the track. MIC listens to a microphone and pauses the player. INTERNAL captures tab or system audio (Chrome/Edge on desktop): you pick what to share, the picture is discarded, and only the sound is used. Same bands, kicks, and + / X patterns. INTERNAL is hidden on mobile, Safari, and Firefox, which cannot share audio this way.</p>
+      <p>MIC is the default. The page will not ask for the microphone until you tap (the start button, the smoke, or the MIC tab). A “tap to enable mic” hint appears until then. If you decline, it falls back to PLAYER.</p>
       <p><b>mic gain</b> — input level when auto calibrate is off.</p>
       <p><b>auto calibrate</b> — on by default. Rides the mic level for the first few seconds, then keeps a steady range. Uncheck to set gain by hand.</p>
       <p><b>MIC tab</b> — switch to the microphone. A small VU meter shows the level while MIC is on. The mic needs a secure context; on plain http you will see "mic needs https".</p>
@@ -120,6 +121,7 @@
     <h2 class="wt"><span>tomGRIM // VFX</span></h2>
     <p class="big">music-reactive smoke</p>
     <p class="dim">Tap or drag the smoke to stir it. Bass kicks the fluid, highs change the color.</p>
+    <p class="dim" id="gate-mic-hint">Default source is the microphone — tap to enable it, or choose PLAYER in OPTIONS to play a track.</p>
     <button id="go" class="go">[ CLICK TO START ]</button>
     <p><button id="go-silent" class="link">or just watch the smoke, no music</button></p>
   </div>
@@ -130,8 +132,8 @@
 </footer>
 
 <audio id="aud" crossorigin="anonymous" preload="metadata"></audio>
-<script src="script.js?v=20261207d"></script>
-<script src="reactive.js?v=20261207d"></script>
-<script src="player.js?v=20261207d"></script>
+<script src="script.js?v=20261207e"></script>
+<script src="reactive.js?v=20261207e"></script>
+<script src="player.js?v=20261207e"></script>
 </body>
 </html>

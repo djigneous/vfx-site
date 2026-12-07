@@ -2,15 +2,17 @@
 /*
   tomGRIM // VFX audio-reactive layer.
   Web Audio AnalyserNode -> bands, drawn from the centre outward:
-    bass   (35-150 Hz)     onset + energy -> big horizontal bursts (the +)
+    bass   (35-150 Hz)     onset + energy -> big vertical bursts (the +)
     mids   (300-3 kHz)     vocals/mids    -> medium diagonal bursts to the corners (the X)
-    highs  (3.5-12 kHz)    energy         -> small vertical bursts (the +)
+    highs  (3.5-12 kHz)    energy         -> small horizontal bursts (the +)
     centroid + highs       -> color hue (COLOR_RAND adds per-splat hue/sat jitter)
     overall energy         -> vorticity (CURL) and bloom intensity (softened; SPEED scales motion)
-  A beat clock (PLL on the track BPM, phase-corrected from kicks) fires a horizontal
-  bass burst on every beat. Highs are vertical; mids go to the corners (the X).
-  MIC mode feeds the same analyser from getUserMedia (player paused); with no track
-  BPM, the beat clock follows a detected tempo or kick-driven bursts.
+  A beat clock (PLL on the track BPM, phase-corrected from kicks) fires a vertical
+  bass burst on every beat. Highs are horizontal; mids go to the corners (the X).
+  MIC mode feeds the same analyser from getUserMedia (player paused); INTERNAL uses
+  getDisplayMedia audio (video track stopped). With no track BPM, the beat clock
+  follows a detected tempo or kick-driven bursts.
+  Default source is MIC, but the permission prompt waits for a user tap.
   With no music playing there is a gentle ambient drift.
 */
 (function () {
@@ -73,34 +75,117 @@
         if (msg) {
             msg.textContent = S.micMsg || '';
             msg.classList.toggle('show', !!S.micMsg);
+            msg.classList.toggle('action', !!S.pendingInput);
         }
         if (window.VFXSyncMicUI) window.VFXSyncMicUI();
         if (window.placeEdgeChrome) {}
         try { window.dispatchEvent(new Event('resize')); } catch (e) {}
     };
 
-    S.setSource = function (mode) {
-        const want = mode === 'mic' ? 'mic' : 'player';
-        base.SOURCE = want;
-        if (want === 'mic') return S.startMic();
-        S.stopMic();
-        return Promise.resolve();
+    function supportsInternalAudio () {
+        if (window.vfxSupportsInternalAudio) return window.vfxSupportsInternalAudio();
+        if (!window.isSecureContext) return false;
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') return false;
+        const ua = navigator.userAgent || '';
+        if (/Mobi|Android|iPhone|iPad|iPod/i.test(ua)) return false;
+        if (/Firefox/i.test(ua)) return false;
+        if (/Safari/i.test(ua) && !/Chrome|Chromium|Edg|OPR/i.test(ua)) return false;
+        return true;
+    }
+    S.supportsInternalAudio = supportsInternalAudio;
+
+    S.pendingInput = null;
+
+    S.armPending = function (mode) {
+        S.pendingInput = mode;
+        S.micOn = false;
+        S.source = mode;
+        base.SOURCE = mode;
+        S.micMsg = mode === 'internal' ? 'tap to share audio' : 'tap to enable mic';
+        S.syncMicUI();
     };
 
+    S.noteGesture = function () {
+        if (!S.pendingInput) return Promise.resolve();
+        const m = S.pendingInput;
+        S.pendingInput = null;
+        if (m === 'internal') return S.startInternal();
+        return S.startMic();
+    };
+
+    S.setSource = function (mode, opts) {
+        const want = (mode === 'mic' || mode === 'internal') ? mode : 'player';
+        if (want === 'internal' && !supportsInternalAudio()) {
+            S.micMsg = "internal audio isn't available in this browser";
+            S.pendingInput = null;
+            S.stopCapture();
+            S.micMsg = "internal audio isn't available in this browser";
+            S.syncMicUI();
+            return Promise.resolve();
+        }
+        if (want === 'player') {
+            S.pendingInput = null;
+            S.stopCapture();
+            return Promise.resolve();
+        }
+        if (opts && opts.defer) {
+            S.stopCapture({ keepSource: true });
+            S.armPending(want);
+            return Promise.resolve();
+        }
+        if (want === 'internal') return S.startInternal();
+        return S.startMic();
+    };
+
+    function fallbackToPlayer (msg) {
+        S.pendingInput = null;
+        S.micOn = false;
+        S.source = 'player';
+        base.SOURCE = 'player';
+        S.micMsg = msg || '';
+        S.syncMicUI();
+    }
+
+    function connectCaptureStream (stream, kind) {
+        if (S.audio && !S.audio.paused) S.audio.pause();
+        disconnectSafe(S.mediaSrc);
+        disconnectSafe(S.an);
+        disconnectSafe(S.micSrc);
+        if (S.micStream) S.micStream.getTracks().forEach(function (tr) { tr.stop(); });
+        S.micStream = stream;
+        S.micSrc = S.ctx.createMediaStreamSource(stream);
+        if (!S.micGainNode) { S.micGainNode = S.ctx.createGain(); }
+        S.micGainNode.gain.value = base.MIC_AUTO ? 1 : (base.MIC_GAIN || 1);
+        S.micSrc.connect(S.micGainNode);
+        S.micGainNode.connect(S.an);
+        // do not route capture to speakers (feedback / double audio)
+        S.source = kind;
+        S.micOn = true;
+        S.pendingInput = null;
+        S.micMsg = '';
+        S.micCalT = 0;
+        S.rollRms = 0.02;
+        S.micLevel = 0;
+        S.micPeak = 0;
+        S.detectedBpm = 0;
+        S.kickTimes = [];
+        S.kickBurst = 0;
+        S.fallback = false;
+        S.flatT = 0;
+        S.resetBarGrid(false);
+        S.syncMicUI();
+    }
+
     S.startMic = function () {
-        if (S.micOn && S.micStream) return Promise.resolve();
+        if (S.micOn && S.source === 'mic' && S.micStream) return Promise.resolve();
         const aud = S.audio || document.getElementById('aud');
         return Promise.resolve(S.init(aud)).then(function () {
             if (!window.isSecureContext) {
-                S.micMsg = 'mic needs https';
-                base.SOURCE = 'player'; S.source = 'player'; S.micOn = false;
-                S.syncMicUI();
+                fallbackToPlayer('mic needs https');
                 return;
             }
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                S.micMsg = 'no mic';
-                base.SOURCE = 'player'; S.source = 'player'; S.micOn = false;
-                S.syncMicUI();
+                fallbackToPlayer('no mic');
                 return;
             }
             return navigator.mediaDevices.getUserMedia({
@@ -108,47 +193,60 @@
             }).then(function (stream) {
                 return Promise.resolve(S.ctx && S.ctx.resume()).then(function () { return stream; });
             }).then(function (stream) {
-                if (S.audio && !S.audio.paused) S.audio.pause();
-                disconnectSafe(S.mediaSrc);
-                disconnectSafe(S.an);
-                disconnectSafe(S.micSrc);
-                if (S.micStream) S.micStream.getTracks().forEach(function (tr) { tr.stop(); });
-                S.micStream = stream;
-                S.micSrc = S.ctx.createMediaStreamSource(stream);
-                if (!S.micGainNode) { S.micGainNode = S.ctx.createGain(); }
-                S.micGainNode.gain.value = base.MIC_AUTO ? 1 : (base.MIC_GAIN || 1);
-                S.micSrc.connect(S.micGainNode);
-                S.micGainNode.connect(S.an);
-                // do not route the mic to speakers (feedback); TV/room audio is the input
-                S.source = 'mic';
-                S.micOn = true;
-                S.micMsg = '';
-                S.micCalT = 0;
-                S.rollRms = 0.02;
-                S.micLevel = 0;
-                S.micPeak = 0;
-                S.detectedBpm = 0;
-                S.kickTimes = [];
-                S.kickBurst = 0;
-                S.fallback = false;
-                S.flatT = 0;
-                S.resetBarGrid(false);
-                S.syncMicUI();
+                connectCaptureStream(stream, 'mic');
             }).catch(function (e) {
                 const name = (e && e.name) || '';
-                if (name === 'NotAllowedError' || name === 'PermissionDeniedError') S.micMsg = 'mic permission denied';
-                else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') S.micMsg = 'no mic found';
-                else S.micMsg = 'mic unavailable';
-                base.SOURCE = 'player'; S.source = 'player'; S.micOn = false;
-                S.syncMicUI();
+                if (name === 'NotAllowedError' || name === 'PermissionDeniedError') fallbackToPlayer('mic permission denied');
+                else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') fallbackToPlayer('no mic found');
+                else fallbackToPlayer('mic unavailable');
             });
         });
     };
 
-    S.stopMic = function () {
+    S.startInternal = function () {
+        if (!supportsInternalAudio()) {
+            fallbackToPlayer("internal audio isn't available in this browser");
+            return Promise.resolve();
+        }
+        if (S.micOn && S.source === 'internal' && S.micStream) return Promise.resolve();
+        const aud = S.audio || document.getElementById('aud');
+        return Promise.resolve(S.init(aud)).then(function () {
+            if (!window.isSecureContext) {
+                fallbackToPlayer('internal audio needs https');
+                return;
+            }
+            return navigator.mediaDevices.getDisplayMedia({ audio: true, video: true }).then(function (stream) {
+                return Promise.resolve(S.ctx && S.ctx.resume()).then(function () { return stream; });
+            }).then(function (stream) {
+                stream.getVideoTracks().forEach(function (tr) { tr.stop(); stream.removeTrack(tr); });
+                if (!stream.getAudioTracks().length) {
+                    stream.getTracks().forEach(function (tr) { tr.stop(); });
+                    fallbackToPlayer('no audio in that share');
+                    return;
+                }
+                stream.getAudioTracks().forEach(function (tr) {
+                    tr.addEventListener('ended', function () {
+                        if (S.source === 'internal') S.stopCapture();
+                    });
+                });
+                connectCaptureStream(stream, 'internal');
+            }).catch(function (e) {
+                const name = (e && e.name) || '';
+                if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'AbortError') fallbackToPlayer('share cancelled');
+                else fallbackToPlayer('internal audio unavailable');
+            });
+        });
+    };
+
+    S.stopCapture = function (opts) {
+        const keep = opts && opts.keepSource;
         S.micOn = false;
-        S.source = 'player';
-        base.SOURCE = 'player';
+        if (!keep) {
+            S.source = 'player';
+            base.SOURCE = 'player';
+            S.pendingInput = null;
+            S.micMsg = '';
+        }
         disconnectSafe(S.micSrc); S.micSrc = null;
         disconnectSafe(S.micGainNode);
         if (S.micStream) { S.micStream.getTracks().forEach(function (tr) { tr.stop(); }); S.micStream = null; }
@@ -160,10 +258,9 @@
         }
         S.micLevel = 0;
         S.micPeak = 0;
-        // failed starts call syncMicUI themselves and never enter a live mic session
-        S.micMsg = '';
         S.syncMicUI();
     };
+    S.stopMic = S.stopCapture;
 
     S.resetBarGrid = function (keepOrigin) {
         if (!keepOrigin) {
@@ -329,16 +426,16 @@
         S.hue += 0.03;
         for (let i = 0; i < n && budget > 0; i++, budget--) {
             const dir = (i % 2 === 0) ? 1 : -1;
-            const ang = jitter(dir > 0 ? 0 : Math.PI, 0.18);
-            const x = 0.5 + dir * (0.02 + Math.random() * 0.06);
-            const y = 0.5 + (Math.random() - 0.5) * 0.05;
+            const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.18);
+            const x = 0.5 + (Math.random() - 0.5) * 0.05;
+            const y = 0.5 + dir * (0.02 + Math.random() * 0.06);
             const f = (2880 + 7440 * st) * (0.65 + 0.4 * react) * bassR;
             emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.32 + st * 0.6, (F.config ? F.config.SPLAT_RADIUS : cfg.SPLAT_RADIUS) * (1.35 + st * 1.25) * (0.75 + 0.25 * bassR), 'bass');
         }
         return budget;
     }
 
-    // Process kick onsets for tempo/PLL, then tick the beat clock (horizontal bass bursts).
+    // Process kick onsets for tempo/PLL, then tick the beat clock (vertical bass bursts).
     // Returns remaining splat budget and any off-grid kick that should still burst.
     function runBeatClock(on, budget) {
         const period = clockPeriod();
@@ -436,7 +533,7 @@
         S.t += dt;
         const react = base.REACT;
         let on = { kick: 0, sn: 0 };
-        const micLive = S.micOn && S.source === 'mic' && S.an;
+        const micLive = S.micOn && (S.source === 'mic' || S.source === 'internal') && S.an;
         const live = !!(S.ctx && S.an && (micLive || (S.playing && S.audio && !S.audio.paused)));
         if (live) {
             on = analyse(dt);
@@ -465,7 +562,7 @@
         const bassR = base.BASS, midR = base.MID, highR = base.HIGH;
         const nB = S.nBass, nM = S.nMid, nH = S.nHigh;
 
-        // Beat clock: guaranteed horizontal + burst on every beat; merge kicks within 60ms
+        // Beat clock: guaranteed vertical + burst on every beat; merge kicks within 60ms
         if (live) budget = runBeatClock(on, budget);
         if (on.clockKick > 0) {
             S.lastKick = S.t; S.onsets++; S.beatPulse = on.clockKick;
@@ -476,9 +573,9 @@
             while (S.acc.lo >= 1 && budget > 0) {
                 S.acc.lo -= 1; budget--;
                 const dir = Math.random() < 0.5 ? 1 : -1;
-                const ang = jitter(dir > 0 ? 0 : Math.PI, 0.2);
+                const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.2);
                 const f = (1320 + 2880 * nB) * bassR;
-                emit(0.5 + dir * 0.03, 0.5 + (Math.random() - 0.5) * 0.04, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.2 + nB * 0.3, cfg.SPLAT_RADIUS * (0.9 + nB * 0.5), 'bass');
+                emit(0.5 + (Math.random() - 0.5) * 0.04, 0.5 + dir * 0.03, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.2 + nB * 0.3, cfg.SPLAT_RADIUS * (0.9 + nB * 0.5), 'bass');
             }
             S.acc.lo = Math.min(S.acc.lo, 2);
         }
@@ -498,14 +595,14 @@
             }
             S.acc.mid = Math.min(S.acc.mid, 3);
 
-            // HIGHS: small vertical outward bursts (up / down) — the +
+            // HIGHS: small horizontal outward bursts (left / right) — the +
             S.acc.hi += Math.pow(nH, 1.05) * dt * 22 * react * highR;
             while (S.acc.hi >= 1 && budget > 0) {
                 S.acc.hi -= 1; budget--;
                 const dir = Math.random() < 0.5 ? 1 : -1;
-                const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.2);
-                const x = 0.5 + (Math.random() - 0.5) * 0.05;
-                const y = 0.5 + dir * (0.02 + Math.random() * 0.07);
+                const ang = jitter(dir > 0 ? 0 : Math.PI, 0.2);
+                const x = 0.5 + dir * (0.02 + Math.random() * 0.07);
+                const y = 0.5 + (Math.random() - 0.5) * 0.05;
                 const f = (336 + 840 * nH) * highR;
                 emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue + 0.3 + Math.random() * 0.08, 0.12 + nH * 0.3, cfg.SPLAT_RADIUS * 0.14, 'high');
             }
@@ -521,4 +618,29 @@
         }
         S.beatPulse *= 0.9;
     };
+
+    // Test hook: fire a few bursts of one band and return accumulated |dx|/|dy|.
+    S.testBandBurst = function (kind) {
+        if (kind === 'bass') fireBassBurst(1, 4);
+        else if (kind === 'high') {
+            for (let i = 0; i < 4; i++) {
+                const dir = i % 2 === 0 ? 1 : -1;
+                const ang = jitter(dir > 0 ? 0 : Math.PI, 0.05);
+                const x = 0.5 + dir * 0.03, y = 0.5;
+                emit(x, y, Math.cos(ang) * 1000, Math.sin(ang) * 1000, S.hue, 0.5, 0.1, 'high');
+            }
+        } else if (kind === 'mid') {
+            const corners = [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4];
+            for (let i = 0; i < 4; i++) {
+                const ang = corners[i];
+                emit(0.5, 0.5, Math.cos(ang) * 1000, Math.sin(ang) * 1000, S.hue, 0.5, 0.1, 'mid');
+            }
+        }
+        return S.axis[kind];
+    };
+
+    // Default MIC/INTERNAL must not prompt until a tap (canvas, start button, or MIC tab).
+    if (base.SOURCE === 'mic' || base.SOURCE === 'internal') {
+        S.setSource(base.SOURCE, { defer: true });
+    }
 })();
