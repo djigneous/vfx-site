@@ -95,6 +95,10 @@
     }
 
     function toggle() {
+        if (window.VFX && VFX.micOn) {
+            VFX.setSource('player').then(() => start().then(() => aud.play().catch(() => {})));
+            return;
+        }
         if (!started || aud.paused) { start().then(() => aud.play().catch(() => {})); } else aud.pause();
     }
 
@@ -156,6 +160,35 @@
         splat.style.top = cy + 'px';
         splat.style.bottom = 'auto';
         splat.style.transform = 'translateY(-50%)';
+        const micTab = $('mic-tab'), vu = $('vu'), micMsg = $('mic-msg');
+        if (micTab) {
+            const mh = micTab.offsetHeight || 110;
+            const home = $('home-tab');
+            const hr = home ? home.getBoundingClientRect() : { bottom: 0 };
+            let micTop = tr.top - 8 - mh;
+            if (playerOpen) {
+                const cs = getComputedStyle(player);
+                const pTop = window.innerHeight - (parseFloat(cs.bottom) || 12) - player.offsetHeight;
+                micTop = hr.bottom + 8;
+                if (micTop + mh + 8 > pTop && pTop - mh - 8 > hr.bottom + 8) micTop = pTop - 8 - mh;
+            } else if (micTop < hr.bottom + 8) {
+                micTop = hr.bottom + 8;
+            }
+            micTab.style.top = Math.round(micTop) + 'px';
+            micTab.style.bottom = 'auto';
+            if (vu) {
+                const mr = { top: micTop, height: mh, right: micTab.getBoundingClientRect().right };
+                vu.style.top = Math.round(micTop) + 'px';
+                vu.style.height = mh + 'px';
+                vu.style.left = Math.round(Math.max(mr.right + 4, micTab.offsetWidth + 2)) + 'px';
+            }
+            if (micMsg) {
+                micMsg.style.top = Math.round(micTop + mh / 2) + 'px';
+                micMsg.style.bottom = 'auto';
+                micMsg.style.transform = 'translateY(-50%)';
+                micMsg.style.left = (vu ? (parseFloat(vu.style.left) || 44) + 12 : 50) + 'px';
+            }
+        }
         const gap = 6;
         document.documentElement.style.setProperty('--opts-top', Math.max(0, Math.round(or.top)) + 'px');
         document.documentElement.style.setProperty('--opts-right', Math.max(0, Math.round(window.innerWidth - or.left + gap)) + 'px');
@@ -167,6 +200,10 @@
         if (v) placeEdgeChrome();
     }
     $('btn-opts').addEventListener('click', () => opts(!body.classList.contains('opts')));
+    $('mic-tab').addEventListener('click', () => {
+        const on = !(window.VFX && VFX.micOn);
+        if (window.VFX && VFX.setSource) VFX.setSource(on ? 'mic' : 'player');
+    });
     placeEdgeChrome();
     window.addEventListener('resize', placeEdgeChrome);
     if (window.visualViewport) visualViewport.addEventListener('resize', placeEdgeChrome);
@@ -180,7 +217,7 @@
         if (t.closest('#btn-opts') || t.closest('.dg')) return;
         if ($('help').classList.contains('show') && t.closest('#help')) return;
         opts(false);
-        if (t.closest('#btn-fs') || t.closest('#home-tab') || t.closest('#tab') || t.closest('#splat-btn')) return;
+        if (t.closest('#btn-fs') || t.closest('#home-tab') || t.closest('#tab') || t.closest('#mic-tab') || t.closest('#splat-btn')) return;
         e.preventDefault();
         e.stopPropagation();
     }, true);

@@ -93,7 +93,7 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SPEED: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1 };
+const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SPEED: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1, SOURCE: 'player', MIC_GAIN: 1.0, MIC_AUTO: true };
 config.CURL = vfxBase.CURL;
 
 function clonePlain (src) {
@@ -224,16 +224,30 @@ function startGUI () {
     audioFolder.add(vfxBase, 'COLOR_RAND', 0, 1.0).name('color randomness');
     const autoCtrl = audioFolder.add(vfxBase, 'AUTO_SPLATS').name('auto splats');
     const rateCtrl = audioFolder.add(vfxBase, 'AUTO_SPLAT_RATE', { '1 bar': 1, '1/2 bar': 0.5 }).name('splat rate');
-    function syncSplatRateUI () {
-        let li = rateCtrl.domElement;
+    const srcCtrl = audioFolder.add(vfxBase, 'SOURCE', { 'PLAYER': 'player', 'MIC': 'mic' }).name('source');
+    const gainCtrl = audioFolder.add(vfxBase, 'MIC_GAIN', 0, 8.0).name('mic gain').listen();
+    const calCtrl = audioFolder.add(vfxBase, 'MIC_AUTO').name('auto calibrate');
+    function dimRow (ctrl, on) {
+        let li = ctrl.domElement;
         while (li && li.tagName !== 'LI') li = li.parentElement;
         if (!li) return;
-        li.style.opacity = vfxBase.AUTO_SPLATS ? '1' : '0.4';
-        li.style.pointerEvents = vfxBase.AUTO_SPLATS ? '' : 'none';
+        li.style.opacity = on ? '1' : '0.4';
+        li.style.pointerEvents = on ? '' : 'none';
+    }
+    function syncSplatRateUI () { dimRow(rateCtrl, !!vfxBase.AUTO_SPLATS); }
+    function syncMicGainUI () {
+        dimRow(gainCtrl, !vfxBase.MIC_AUTO);
+        if (gainCtrl.updateDisplay) gainCtrl.updateDisplay();
+        if (srcCtrl.updateDisplay) srcCtrl.updateDisplay();
+        if (calCtrl.updateDisplay) calCtrl.updateDisplay();
     }
     autoCtrl.onChange(syncSplatRateUI);
+    calCtrl.onChange(syncMicGainUI);
+    srcCtrl.onChange(v => { if (window.VFX && VFX.setSource) VFX.setSource(v); });
     window.VFXSyncSplatRateUI = syncSplatRateUI;
+    window.VFXSyncMicUI = syncMicGainUI;
     syncSplatRateUI();
+    syncMicGainUI();
     audioFolder.open();
 
     let bloomFolder = gui.addFolder('Bloom');
@@ -274,6 +288,8 @@ function restoreDefaults () {
     }
     walk(window.vfxGUI);
     if (window.VFXSyncSplatRateUI) window.VFXSyncSplatRateUI();
+    if (window.VFX && VFX.setSource) VFX.setSource(vfxBase.SOURCE);
+    if (window.VFXSyncMicUI) window.VFXSyncMicUI();
     initFramebuffers();
     updateKeywords();
     try {

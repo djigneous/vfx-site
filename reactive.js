@@ -9,6 +9,8 @@
     overall energy         -> vorticity (CURL) and bloom intensity (softened; SPEED scales motion)
   Auto splats fire the random-burst function on a 4/4 bar grid from the track BPM,
   phase-aligned to detected kicks when possible, otherwise to the track start.
+  MIC mode feeds the same analyser from getUserMedia (player paused); with no track
+  BPM, auto splats follow a detected tempo or kick-driven bursts.
   With no music playing there is a gentle ambient drift.
 */
 (function () {
@@ -26,7 +28,10 @@
         avgBass: 0, prevBass: 0, avgSnare: 0, prevSnare: 0,
         acc: { hi: 0, mid: 0, lo: 0, amb: 0 }, lastBeat: 0, beatPulse: 0,
         splatOrigin: null, lastSplatSlot: -1, suppressSplatSlot: true,
-        bandSplats: { bass: 0, mid: 0, high: 0, auto: 0 }
+        bandSplats: { bass: 0, mid: 0, high: 0, auto: 0 },
+        source: 'player', micOn: false, micStream: null, micSrc: null, micGainNode: null, mediaSrc: null,
+        micLevel: 0, micPeak: 0, micMsg: '', micCalT: 0, rollRms: 0.02,
+        detectedBpm: 0, kickTimes: [], kickBurst: 0
     };
     window.VFX = S;
 
@@ -34,17 +39,124 @@
         if (S.ctx) return S.ctx.resume();
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return Promise.resolve();
-        S.audio = audio;
+        S.audio = audio || S.audio || document.getElementById('aud');
         S.ctx = new AC();
-        const src = S.ctx.createMediaElementSource(audio);
+        S.mediaSrc = S.ctx.createMediaElementSource(S.audio);
         S.an = S.ctx.createAnalyser();
         S.an.fftSize = 2048;
         S.an.smoothingTimeConstant = 0.35;
-        src.connect(S.an);
+        S.micGainNode = S.ctx.createGain();
+        S.micGainNode.gain.value = 1;
+        S.mediaSrc.connect(S.an);
         S.an.connect(S.ctx.destination);
         S.freq = new Uint8Array(S.an.frequencyBinCount);
         S.time = new Uint8Array(S.an.fftSize);
         return S.ctx.resume();
+    };
+
+    function disconnectSafe (node) { if (node) { try { node.disconnect(); } catch (e) {} } }
+
+    S.syncMicUI = function () {
+        document.body.classList.toggle('mic', !!S.micOn);
+        const tab = document.getElementById('mic-tab');
+        if (tab) {
+            tab.setAttribute('aria-pressed', S.micOn ? 'true' : 'false');
+            tab.title = S.micOn ? 'Switch back to the player' : 'Microphone input';
+        }
+        const msg = document.getElementById('mic-msg');
+        if (msg) {
+            msg.textContent = S.micMsg || '';
+            msg.classList.toggle('show', !!S.micMsg);
+        }
+        if (window.VFXSyncMicUI) window.VFXSyncMicUI();
+        if (window.placeEdgeChrome) {}
+        try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+    };
+
+    S.setSource = function (mode) {
+        const want = mode === 'mic' ? 'mic' : 'player';
+        base.SOURCE = want;
+        if (want === 'mic') return S.startMic();
+        S.stopMic();
+        return Promise.resolve();
+    };
+
+    S.startMic = function () {
+        if (S.micOn && S.micStream) return Promise.resolve();
+        const aud = S.audio || document.getElementById('aud');
+        return Promise.resolve(S.init(aud)).then(function () {
+            if (!window.isSecureContext) {
+                S.micMsg = 'mic needs https';
+                base.SOURCE = 'player'; S.source = 'player'; S.micOn = false;
+                S.syncMicUI();
+                return;
+            }
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                S.micMsg = 'no mic';
+                base.SOURCE = 'player'; S.source = 'player'; S.micOn = false;
+                S.syncMicUI();
+                return;
+            }
+            return navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+            }).then(function (stream) {
+                return Promise.resolve(S.ctx && S.ctx.resume()).then(function () { return stream; });
+            }).then(function (stream) {
+                if (S.audio && !S.audio.paused) S.audio.pause();
+                disconnectSafe(S.mediaSrc);
+                disconnectSafe(S.an);
+                disconnectSafe(S.micSrc);
+                if (S.micStream) S.micStream.getTracks().forEach(function (tr) { tr.stop(); });
+                S.micStream = stream;
+                S.micSrc = S.ctx.createMediaStreamSource(stream);
+                if (!S.micGainNode) { S.micGainNode = S.ctx.createGain(); }
+                S.micGainNode.gain.value = base.MIC_AUTO ? 1 : (base.MIC_GAIN || 1);
+                S.micSrc.connect(S.micGainNode);
+                S.micGainNode.connect(S.an);
+                // do not route the mic to speakers (feedback); TV/room audio is the input
+                S.source = 'mic';
+                S.micOn = true;
+                S.micMsg = '';
+                S.micCalT = 0;
+                S.rollRms = 0.02;
+                S.micLevel = 0;
+                S.micPeak = 0;
+                S.detectedBpm = 0;
+                S.kickTimes = [];
+                S.kickBurst = 0;
+                S.fallback = false;
+                S.flatT = 0;
+                S.resetBarGrid(false);
+                S.syncMicUI();
+            }).catch(function (e) {
+                const name = (e && e.name) || '';
+                if (name === 'NotAllowedError' || name === 'PermissionDeniedError') S.micMsg = 'mic permission denied';
+                else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') S.micMsg = 'no mic found';
+                else S.micMsg = 'mic unavailable';
+                base.SOURCE = 'player'; S.source = 'player'; S.micOn = false;
+                S.syncMicUI();
+            });
+        });
+    };
+
+    S.stopMic = function () {
+        S.micOn = false;
+        S.source = 'player';
+        base.SOURCE = 'player';
+        disconnectSafe(S.micSrc); S.micSrc = null;
+        disconnectSafe(S.micGainNode);
+        if (S.micStream) { S.micStream.getTracks().forEach(function (tr) { tr.stop(); }); S.micStream = null; }
+        if (S.mediaSrc && S.an && S.ctx) {
+            disconnectSafe(S.mediaSrc);
+            disconnectSafe(S.an);
+            S.mediaSrc.connect(S.an);
+            S.an.connect(S.ctx.destination);
+        }
+        S.micLevel = 0;
+        S.micPeak = 0;
+        // failed starts call syncMicUI themselves and never enter a live mic session
+        S.micMsg = '';
+        S.syncMicUI();
     };
 
     S.resetBarGrid = function (keepOrigin) {
@@ -129,11 +241,39 @@
         return { kick, sn: 0 };
     }
 
+    function noteKickTempo() {
+        S.kickTimes.push(S.t);
+        if (S.kickTimes.length > 12) S.kickTimes.shift();
+        if (S.kickTimes.length < 4) return;
+        const ints = [];
+        for (let i = 1; i < S.kickTimes.length; i++) {
+            const d = S.kickTimes[i] - S.kickTimes[i - 1];
+            if (d >= 0.25 && d <= 1.5) ints.push(d);
+        }
+        if (ints.length < 3) return;
+        ints.sort((a, b) => a - b);
+        const bpm = clamp(60 / ints[Math.floor(ints.length / 2)], 40, 240);
+        S.detectedBpm = S.detectedBpm ? S.detectedBpm * 0.65 + bpm * 0.35 : bpm;
+    }
+
     function alignAndAutoSplat(on) {
-        if (!S.audio || !F.randomSplats) return;
-        const t = S.audio.currentTime;
+        if (!F.randomSplats) return;
+        const mic = S.micOn && S.source === 'mic';
+        if (!mic && (!S.audio || !isFinite(S.audio.currentTime))) return;
+        if (on.kick > 0) noteKickTempo();
+        if (!base.AUTO_SPLATS) return;
+        const rate = base.AUTO_SPLAT_RATE === 0.5 ? 0.5 : 1;
+        const bpm = mic ? (S.detectedBpm || 0) : (S.bpm || 120);
+        if (!bpm) {
+            if (on.kick > 0) {
+                S.kickBurst = (S.kickBurst || 0) + 1;
+                const n = rate === 0.5 ? 2 : 4;
+                if (S.kickBurst % n === 0) { F.randomSplats(); S.bandSplats.auto++; }
+            }
+            return;
+        }
+        const t = mic ? S.t : S.audio.currentTime;
         if (!isFinite(t)) return;
-        const bpm = S.bpm || 120;
         const beat = 60 / bpm;
         if (on.kick > 0) {
             if (S.splatOrigin == null) S.splatOrigin = t;
@@ -143,10 +283,8 @@
                 if (Math.abs(err) * beat < 0.09) S.splatOrigin += err * beat * 0.3;
             }
         }
-        if (!base.AUTO_SPLATS) return;
-        const rate = base.AUTO_SPLAT_RATE === 0.5 ? 0.5 : 1;
         const interval = rate * 4 * beat; // 1 bar = 4 beats, 1/2 bar = 2 beats
-        const origin = (S.splatOrigin != null) ? S.splatOrigin : 0;
+        const origin = (S.splatOrigin != null) ? S.splatOrigin : (mic ? S.t : 0);
         const slot = Math.floor((t - origin) / interval);
         if (S.suppressSplatSlot) {
             S.lastSplatSlot = slot;
@@ -160,13 +298,50 @@
         }
     }
 
+    function updateMicGain(dt) {
+        if (!S.micOn || !S.time) return;
+        let sq = 0, pk = 0;
+        for (let i = 0; i < S.time.length; i++) {
+            const v = (S.time[i] - 128) / 128;
+            sq += v * v;
+            const a = Math.abs(v);
+            if (a > pk) pk = a;
+        }
+        const rms = Math.sqrt(sq / S.time.length);
+        S.micLevel += (rms - S.micLevel) * Math.min(1, dt * 14);
+        if (pk > S.micPeak) S.micPeak = pk;
+        else S.micPeak *= Math.exp(-dt * 2.2);
+        const fill = document.getElementById('vu-fill');
+        const pip = document.getElementById('vu-peak');
+        // post-gain level; scale so a calibrated room sits around mid-meter
+        if (fill) fill.style.height = (clamp(S.micLevel * 4.2, 0, 1) * 100) + '%';
+        if (pip) pip.style.bottom = (clamp(S.micPeak * 1.6, 0, 1) * 100) + '%';
+        if (!S.micGainNode || !S.ctx) return;
+        if (base.MIC_AUTO) {
+            S.micCalT += dt;
+            const fast = S.micCalT < 3;
+            const atk = fast ? 10 : 3;
+            const rel = fast ? 2.5 : 0.45;
+            const x = Math.max(rms, pk * 0.55);
+            if (x > S.rollRms) S.rollRms += (x - S.rollRms) * Math.min(1, dt * atk);
+            else S.rollRms += (x - S.rollRms) * Math.min(1, dt * rel);
+            const g = clamp(0.14 / Math.max(S.rollRms, 0.003), 0.3, 8);
+            S.micGainNode.gain.setTargetAtTime(g, S.ctx.currentTime, fast ? 0.05 : 0.18);
+            base.MIC_GAIN = Math.round(g * 100) / 100;
+        } else {
+            S.micGainNode.gain.setTargetAtTime(clamp(base.MIC_GAIN, 0, 4), S.ctx.currentTime, 0.05);
+        }
+    }
+
     window.vfxFrame = function (dt) {
         S.t += dt;
         const react = base.REACT;
         let on = { kick: 0, sn: 0 };
-        const live = S.ctx && S.playing && S.audio && !S.audio.paused;
+        const micLive = S.micOn && S.source === 'mic' && S.an;
+        const live = !!(S.ctx && S.an && (micLive || (S.playing && S.audio && !S.audio.paused)));
         if (live) {
             on = analyse(dt);
+            if (micLive) updateMicGain(dt);
             if (S.flatT > 1.2) { if (!S.fallback) console.warn('VFX: analyser is silent, using BPM fallback'); S.fallback = true; }
             if (S.fallback) on = syntheticOnsets(dt);
             alignAndAutoSplat(on);

@@ -56,6 +56,9 @@
   <div id="list" role="list" aria-label="Track list"></div>
 </section>
 <button id="tab" class="edge-tab left" aria-label="Show player" title="Show player (H)"><span>&#9835; PLAYER</span></button>
+<button id="mic-tab" class="edge-tab left" type="button" aria-pressed="false" title="Microphone input" aria-label="Microphone input"><span>&#x25C9; MIC</span></button>
+<div id="vu" aria-hidden="true"><div id="vu-fill"></div><div id="vu-peak"></div></div>
+<div id="mic-msg" role="status"></div>
 <button id="splat-btn" type="button" aria-label="Random splats" title="Random splats (R)">
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
 </button>
@@ -84,8 +87,12 @@
       <p><b>speed</b> — overall motion multiplier. 1 is the default calmer level; raise it for faster smoke, lower it to settle down.</p>
       <p><b>beat sensitivity</b> — how easily a kick is detected.</p>
       <p><b>color randomness</b> — 0 follows the music colors; higher is more random per burst.</p>
-      <p><b>auto splats</b> — on/off. When on, a random burst fires on the track's beat grid.</p>
+      <p><b>auto splats</b> — on/off. When on, a random burst fires on the track's beat grid. In MIC mode it follows a detected tempo, or the kicks if tempo is still settling.</p>
       <p><b>splat rate</b> — every 1 bar or every 1/2 bar (4/4, from the track BPM). Only used while auto splats is on.</p>
+      <p><b>source</b> — PLAYER uses the track; MIC listens to a microphone and pauses the player. Same bands, kicks, and + / X patterns.</p>
+      <p><b>mic gain</b> — input level when auto calibrate is off.</p>
+      <p><b>auto calibrate</b> — on by default. Rides the mic level for the first few seconds, then keeps a steady range. Uncheck to set gain by hand.</p>
+      <p><b>MIC tab</b> — switch to the microphone. A small VU meter shows the level while MIC is on. The mic needs a secure context; on plain http you will see "mic needs https".</p>
       <p><b>Restore defaults</b> — put every setting back to the start values.</p>
       <p><b>The + circle</b> — tap the small circle on the right for a random burst, same as the R key.</p>
       <p><b>HOME tab</b> — return to thomasgrim.com.</p>
