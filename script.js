@@ -93,7 +93,7 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SPEED: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1, SOURCE: 'player', MIC_GAIN: 1.0, MIC_AUTO: true };
+const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SPEED: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1, SOURCE: 'player', MIC_GAIN: 1.0, MIC_AUTO: true, STEREO: false, STEREO_DEPTH: 0.35, STEREO_VIEW: 'parallel', STEREO_DIVIDER: true };
 config.CURL = vfxBase.CURL;
 
 function clonePlain (src) {
@@ -262,6 +262,30 @@ function startGUI () {
     let captureFolder = gui.addFolder('Capture');
     captureFolder.add({ fun: captureScreenshot }, 'fun').name('take screenshot');
 
+    const stereoCtrl = gui.add(vfxBase, 'STEREO').name('stereo 3D');
+    const depthCtrl = gui.add(vfxBase, 'STEREO_DEPTH', 0, 1.0).name('depth');
+    const viewCtrl = gui.add(vfxBase, 'STEREO_VIEW', { 'parallel': 'parallel', 'cross-eyed': 'cross' }).name('view');
+    const divCtrl = gui.add(vfxBase, 'STEREO_DIVIDER').name('centre divider');
+    function syncStereoUI () {
+        [depthCtrl, viewCtrl, divCtrl].forEach(ctrl => {
+            let li = ctrl.domElement;
+            while (li && li.tagName !== 'LI') li = li.parentElement;
+            if (!li) return;
+            li.style.opacity = vfxBase.STEREO ? '1' : '0.4';
+            li.style.pointerEvents = vfxBase.STEREO ? '' : 'none';
+            if (ctrl.updateDisplay) ctrl.updateDisplay();
+        });
+        if (stereoCtrl.updateDisplay) stereoCtrl.updateDisplay();
+        if (window.VFXSyncStereo) window.VFXSyncStereo();
+    }
+    stereoCtrl.onChange(() => {
+        syncStereoUI();
+        // close the panel in landscape so the side-by-side view is visible
+        if (vfxBase.STEREO && window.innerWidth > window.innerHeight && window.closeVFXOpts) window.closeVFXOpts();
+    });
+    window.VFXSyncStereoUI = syncStereoUI;
+    syncStereoUI();
+
     gui.add({ fun: () => { if (window.openVFXHelp) window.openVFXHelp(); } }, 'fun').name('Help');
     gui.add({ fun: restoreDefaults }, 'fun').name('Restore defaults');
 
@@ -290,6 +314,8 @@ function restoreDefaults () {
     if (window.VFXSyncSplatRateUI) window.VFXSyncSplatRateUI();
     if (window.VFX && VFX.setSource) VFX.setSource(vfxBase.SOURCE);
     if (window.VFXSyncMicUI) window.VFXSyncMicUI();
+    if (window.VFXSyncStereoUI) window.VFXSyncStereoUI();
+    if (window.VFXSyncStereo) window.VFXSyncStereo();
     initFramebuffers();
     updateKeywords();
     try {
@@ -582,20 +608,46 @@ const displayShaderSource = `
     uniform sampler2D uDithering;
     uniform vec2 ditherScale;
     uniform vec2 texelSize;
+    uniform float uStereo;
+    uniform float uDepth;
+    uniform float uCross;
+    uniform float uDivider;
 
     vec3 linearToGamma (vec3 color) {
         color = max(color, vec3(0));
         return max(1.055 * pow(color, vec3(0.416666667)) - 0.055, vec3(0));
     }
 
+    // Map a screen UV to a dye UV. In stereo, each half shows the centred crop of
+    // the sim (aspect preserved) with a horizontal parallax shift from dye brightness.
+    vec2 stereoUv (vec2 screenUv) {
+        if (uStereo < 0.5) return screenUv;
+        vec2 local = vec2(fract(screenUv.x * 2.0), screenUv.y);
+        vec2 uv = vec2(0.25 + local.x * 0.5, local.y);
+        float isRightHalf = step(0.5, screenUv.x);
+        // parallel: left half = left eye; cross-eyed: halves swapped (Instagram/X style)
+        float leftEye = mix(1.0 - isRightHalf, isRightHalf, step(0.5, uCross));
+        float eyeSign = mix(-1.0, 1.0, leftEye);
+        vec3 src = texture2D(uTexture, uv).rgb;
+        float lum = max(src.r, max(src.g, src.b));
+        float depth = smoothstep(0.04, 1.2, lum);
+        uv.x += eyeSign * depth * uDepth * 0.04;
+        return clamp(uv, vec2(0.0), vec2(1.0));
+    }
+
     void main () {
-        vec3 c = texture2D(uTexture, vUv).rgb;
+        if (uStereo > 0.5 && uDivider > 0.5 && abs(vUv.x - 0.5) < 0.0012) {
+            gl_FragColor = vec4(0.0, 0.03, 0.04, 1.0);
+            return;
+        }
+        vec2 uv = stereoUv(vUv);
+        vec3 c = texture2D(uTexture, uv).rgb;
 
     #ifdef SHADING
-        vec3 lc = texture2D(uTexture, vL).rgb;
-        vec3 rc = texture2D(uTexture, vR).rgb;
-        vec3 tc = texture2D(uTexture, vT).rgb;
-        vec3 bc = texture2D(uTexture, vB).rgb;
+        vec3 lc = texture2D(uTexture, uv - vec2(texelSize.x, 0.0)).rgb;
+        vec3 rc = texture2D(uTexture, uv + vec2(texelSize.x, 0.0)).rgb;
+        vec3 tc = texture2D(uTexture, uv + vec2(0.0, texelSize.y)).rgb;
+        vec3 bc = texture2D(uTexture, uv - vec2(0.0, texelSize.y)).rgb;
 
         float dx = length(rc) - length(lc);
         float dy = length(tc) - length(bc);
@@ -608,11 +660,11 @@ const displayShaderSource = `
     #endif
 
     #ifdef BLOOM
-        vec3 bloom = texture2D(uBloom, vUv).rgb;
+        vec3 bloom = texture2D(uBloom, uv).rgb;
     #endif
 
     #ifdef SUNRAYS
-        float sunrays = texture2D(uSunrays, vUv).r;
+        float sunrays = texture2D(uSunrays, uv).r;
         c *= sunrays;
     #ifdef BLOOM
         bloom *= sunrays;
@@ -620,7 +672,7 @@ const displayShaderSource = `
     #endif
 
     #ifdef BLOOM
-        float noise = texture2D(uDithering, vUv * ditherScale).r;
+        float noise = texture2D(uDithering, uv * ditherScale).r;
         noise = noise * 2.0 - 1.0;
         bloom += noise / 255.0;
         bloom = linearToGamma(bloom);
@@ -1198,6 +1250,7 @@ function update () {
     const dt = calcDeltaTime();
     if (resizeCanvas())
         initFramebuffers();
+    if (window.VFXSyncStereo) window.VFXSyncStereo();
     updateColors(dt);
     if (window.vfxFrame) window.vfxFrame(dt);
     applyInputs();
@@ -1366,6 +1419,15 @@ function drawDisplay (target) {
     }
     if (config.SUNRAYS)
         gl.uniform1i(displayMaterial.uniforms.uSunrays, sunrays.attach(3));
+    const stereoOn = !!(target == null && vfxBase.STEREO && gl.drawingBufferWidth > gl.drawingBufferHeight);
+    if (displayMaterial.uniforms.uStereo)
+        gl.uniform1f(displayMaterial.uniforms.uStereo, stereoOn ? 1 : 0);
+    if (displayMaterial.uniforms.uDepth)
+        gl.uniform1f(displayMaterial.uniforms.uDepth, vfxBase.STEREO_DEPTH == null ? 0.35 : vfxBase.STEREO_DEPTH);
+    if (displayMaterial.uniforms.uCross)
+        gl.uniform1f(displayMaterial.uniforms.uCross, vfxBase.STEREO_VIEW === 'cross' ? 1 : 0);
+    if (displayMaterial.uniforms.uDivider)
+        gl.uniform1f(displayMaterial.uniforms.uDivider, vfxBase.STEREO_DIVIDER ? 1 : 0);
     blit(target);
 }
 
@@ -1539,12 +1601,30 @@ window.addEventListener('keydown', e => {
         randomSplats();
 });
 
+function stereoDisplayOn () {
+    return !!(vfxBase.STEREO && canvas.width > canvas.height);
+}
+
+function mapPointerToSim (posX, posY) {
+    let nx = posX / canvas.width;
+    let ny = 1.0 - posY / canvas.height;
+    if (stereoDisplayOn()) {
+        const localX = nx < 0.5 ? nx * 2.0 : (nx - 0.5) * 2.0;
+        nx = 0.25 + localX * 0.5;
+    }
+    return { x: nx, y: ny };
+}
+
+window.VFXStereoActive = stereoDisplayOn;
+window.VFXMapPointer = (cssX, cssY) => mapPointerToSim(scaleByPixelRatio(cssX), scaleByPixelRatio(cssY));
+
 function updatePointerDownData (pointer, id, posX, posY) {
     pointer.id = id;
     pointer.down = true;
     pointer.moved = false;
-    pointer.texcoordX = posX / canvas.width;
-    pointer.texcoordY = 1.0 - posY / canvas.height;
+    const uv = mapPointerToSim(posX, posY);
+    pointer.texcoordX = uv.x;
+    pointer.texcoordY = uv.y;
     pointer.prevTexcoordX = pointer.texcoordX;
     pointer.prevTexcoordY = pointer.texcoordY;
     pointer.deltaX = 0;
@@ -1555,8 +1635,9 @@ function updatePointerDownData (pointer, id, posX, posY) {
 function updatePointerMoveData (pointer, posX, posY) {
     pointer.prevTexcoordX = pointer.texcoordX;
     pointer.prevTexcoordY = pointer.texcoordY;
-    pointer.texcoordX = posX / canvas.width;
-    pointer.texcoordY = 1.0 - posY / canvas.height;
+    const uv = mapPointerToSim(posX, posY);
+    pointer.texcoordX = uv.x;
+    pointer.texcoordY = uv.y;
     pointer.deltaX = correctDeltaX(pointer.texcoordX - pointer.prevTexcoordX);
     pointer.deltaY = correctDeltaY(pointer.texcoordY - pointer.prevTexcoordY);
     pointer.moved = Math.abs(pointer.deltaX) > 0 || Math.abs(pointer.deltaY) > 0;

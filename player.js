@@ -218,6 +218,27 @@
         const on = !(window.VFX && VFX.micOn);
         if (window.VFX && VFX.setSource) VFX.setSource(on ? 'mic' : 'player');
     });
+    function syncStereoChrome() {
+        const want = !!(window.FLUID && FLUID.base && FLUID.base.STEREO);
+        const on = !!(want && window.innerWidth > window.innerHeight);
+        const was = body.classList.contains('stereo');
+        const wanted = body.classList.contains('stereo-want');
+        if (want === wanted && on === was) return;
+        body.classList.toggle('stereo-want', want);
+        body.classList.toggle('stereo', on);
+        if (on && !was) showPlayer(false);
+        const hint = $('stereo-hint');
+        if (hint) hint.classList.toggle('show', want && !on);
+        placeEdgeChrome();
+    }
+    window.VFXSyncStereo = syncStereoChrome;
+    window.closeVFXOpts = () => opts(false);
+    $('stereo-exit-btn').addEventListener('click', () => {
+        if (window.FLUID && FLUID.base) FLUID.base.STEREO = false;
+        if (window.VFXSyncStereoUI) window.VFXSyncStereoUI();
+        else syncStereoChrome();
+    });
+    $('stereo-opts-btn').addEventListener('click', () => opts(true));
     placeEdgeChrome();
     window.addEventListener('resize', placeEdgeChrome);
     if (window.visualViewport) visualViewport.addEventListener('resize', placeEdgeChrome);
@@ -228,7 +249,7 @@
         if (!body.classList.contains('opts')) return;
         const t = e.target;
         if (!t || !t.closest) return;
-        if (t.closest('#btn-opts') || t.closest('.dg')) return;
+        if (t.closest('#btn-opts') || t.closest('.dg') || t.closest('#stereo-exit')) return;
         if ($('help').classList.contains('show') && t.closest('#help')) return;
         opts(false);
         if (t.closest('#btn-fs') || t.closest('#home-tab') || t.closest('#tab') || t.closest('#mic-tab') || t.closest('#splat-btn')) return;
