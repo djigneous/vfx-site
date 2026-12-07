@@ -96,6 +96,18 @@ if (!ext.supportLinearFiltering) {
 const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2 };
 config.CURL = vfxBase.CURL;
 
+function clonePlain (src) {
+    const o = {};
+    for (const k of Object.keys(src)) {
+        const v = src[k];
+        o[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, v) : v;
+    }
+    return o;
+}
+// Snapshotted after the mobile / linear-filter adjustments so Restore returns to the actual startup defaults.
+const vfxBaseDefaults = clonePlain(vfxBase);
+const configDefaults = clonePlain(config);
+
 startGUI();
 
 function getWebGLContext (canvas) {
@@ -225,8 +237,40 @@ function startGUI () {
     let captureFolder = gui.addFolder('Capture');
     captureFolder.add({ fun: captureScreenshot }, 'fun').name('take screenshot');
 
+    gui.add({ fun: restoreDefaults }, 'fun').name('Restore defaults');
+
     gui.close();
 }
+
+function restoreDefaults () {
+    const apply = (dst, src) => {
+        for (const k of Object.keys(src)) {
+            const v = src[k];
+            dst[k] = (v && typeof v === 'object' && !Array.isArray(v)) ? Object.assign({}, v) : v;
+        }
+    };
+    apply(config, configDefaults);
+    apply(vfxBase, vfxBaseDefaults);
+    config.CURL = vfxBase.CURL;
+    config.BLOOM_INTENSITY = vfxBase.BLOOM_INTENSITY;
+
+    function walk (g) {
+        (g.__controllers || []).forEach(c => {
+            if (c.updateDisplay) c.updateDisplay();
+        });
+        Object.keys(g.__folders || {}).forEach(k => walk(g.__folders[k]));
+    }
+    walk(window.vfxGUI);
+    initFramebuffers();
+    updateKeywords();
+    try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && /^(gui|dat)/i.test(k)) localStorage.removeItem(k);
+        }
+    } catch (e) {}
+}
+window.VFXRestoreDefaults = restoreDefaults;
 
 function isMobile () {
     return /Mobi|Android/i.test(navigator.userAgent);

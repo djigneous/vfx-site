@@ -29,8 +29,10 @@ button:focus-visible,input:focus-visible,#list .tr:focus-visible{outline:2px das
 
 #player{position:fixed;z-index:10;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(380px,calc(100vw - 24px));
   display:flex;flex-direction:column;gap:.5em;transition:transform .28s ease,opacity .28s ease;
-  background:rgba(0,9,12,.38);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#player .wt span{background:rgba(0,9,12,.62)}
+  background:rgba(0,9,12,.26);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid #000;box-shadow:none;
+  text-shadow:0 0 3px rgba(111,246,255,.9),0 0 8px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9)}
+#player .wt span{background:rgba(0,9,12,.4)}
 #player .hide{position:absolute;top:-.55em;right:.6em;padding:0 .3em;min-height:0;line-height:1.1}
 .now{display:flex;gap:.7em;align-items:center}
 #cover{width:56px;height:56px;object-fit:cover;border:1px solid var(--fg);image-rendering:auto;background:#000;flex:none}
@@ -48,7 +50,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;heigh
 input[type=range]::-moz-range-thumb{width:12px;height:18px;background:var(--br);border:1px solid var(--fg);border-radius:0}
 #vol{flex:0 1 110px}
 #list{max-height:34vh;overflow-y:auto;border-top:1px solid var(--dim);margin-top:.2em;padding-top:.3em;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
-#list .ah{color:var(--acc);padding:.35em 0 .1em;position:sticky;top:0;background:rgba(0,9,12,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
+#list .ah{color:var(--acc);padding:.35em 0 .1em;position:sticky;top:0;background:rgba(0,9,12,.32);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
 #list .ah small{color:var(--dim)}
 #list .tr{display:flex;gap:.5em;padding:.18em .2em;cursor:pointer;white-space:nowrap}
 #list .tr .n{color:var(--dim);width:2.2em;text-align:right;flex:none}
@@ -60,8 +62,10 @@ input[type=range]::-moz-range-thumb{width:12px;height:18px;background:var(--br);
 #list .grp.shut .tr{display:none}
 
 /* collapsed: a small tab on the left screen edge */
-#tab{position:fixed;z-index:10;left:0;bottom:max(90px,env(safe-area-inset-bottom));padding:.5em .35em;border-left:none;writing-mode:vertical-rl;transform:translateX(-110%);transition:transform .28s ease;
-  background:rgba(0,9,12,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);letter-spacing:.1em;min-height:110px}
+#tab{position:fixed;z-index:10;left:0;bottom:max(90px,env(safe-area-inset-bottom));padding:.5em .35em;writing-mode:vertical-rl;transform:translateX(-110%);transition:transform .28s ease;
+  background:rgba(0,9,12,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);letter-spacing:.1em;min-height:110px;
+  border:1px solid #000;border-left:none;box-shadow:none;
+  text-shadow:0 0 3px rgba(111,246,255,.9),0 0 8px rgba(0,0,0,.85),0 1px 2px rgba(0,0,0,.9)}
 body.pl-hidden #player{transform:translateX(calc(-100% - 20px));opacity:0;pointer-events:none}
 body.pl-hidden #tab{transform:none}
 
@@ -75,19 +79,22 @@ body.fs #fsx,body.immersive #fsx{display:block}
 /* fullscreen keeps the header (OPTIONS + FULLSCREEN) and the player tab reachable; only the credit is hidden */
 body.fs #credit,body.immersive #credit{display:none}
 
-#credit{position:fixed;z-index:9;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:.8em;text-shadow:none;opacity:.8}
+#credit{position:fixed;z-index:9;right:max(10px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));color:var(--dim);font-size:.68em;text-shadow:none;opacity:.4}
+#credit a{color:inherit}
+@media (hover:hover){#credit:hover{opacity:.9} #credit a:hover{background:transparent;color:var(--br);text-shadow:none}}
 
 /* dat.GUI = the options panel, restyled; opened by the [OPTIONS] button */
 .dg.ac{z-index:11!important;top:44px!important;right:8px;display:none}
 body.opts .dg.ac{display:block}
-.dg.main{background:rgba(0,9,12,.88);border:2px double var(--br);backdrop-filter:blur(6px);max-height:calc(100vh - 60px);overflow-y:auto;overflow-x:hidden}
+.dg.main{background:rgba(0,9,12,.5);border:2px double var(--br);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);max-height:calc(100vh - 60px);overflow-y:auto;overflow-x:hidden;
+  text-shadow:0 0 3px rgba(111,246,255,.8),0 1px 2px rgba(0,0,0,.85)}
 .dg{font:16px/1 "VT323","DejaVu Sans Mono",monospace!important}
 .dg .property-name{overflow:visible}
 .dg.main .close-button{background:var(--fg);color:var(--bg);text-shadow:none}
-.dg li:not(.folder){background:rgba(0,9,12,.9);border-bottom:1px solid #12363c}
-.dg .cr.number input[type=text]{background:#001d24;color:var(--br)}
-.dg .c select{background:#001d24;color:var(--br)}
-.dg .title{background:#06323a!important;text-shadow:none}
+.dg li:not(.folder),.dg .cr{background:rgba(0,9,12,.48)!important;border-bottom:1px solid #12363c}
+.dg .cr.number input[type=text]{background:rgba(0,29,36,.7);color:var(--br)}
+.dg .c select{background:rgba(0,29,36,.7);color:var(--br)}
+.dg .title{background:rgba(6,50,58,.55)!important;text-shadow:0 0 3px rgba(111,246,255,.8),0 1px 2px rgba(0,0,0,.85)}
 
 #gate{position:fixed;z-index:30;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);transition:opacity .4s;touch-action:manipulation}
 #gate.gone{opacity:0;pointer-events:none}
@@ -105,7 +112,6 @@ button.link{border:none;background:none;color:var(--dim);text-decoration:underli
   #back{font-size:.95em}
   #brand{display:none}
   #top{justify-content:space-between}
-  #credit{display:none}
   .dg.ac{right:4px}
 }
 @media (prefers-reduced-motion:reduce){.go{animation:none}}
@@ -115,4 +121,4 @@ button.link{border:none;background:none;color:var(--dim);text-decoration:underli
 .dg .cr.number input[type=text]{color:var(--fg)!important}
 .dg .cr.boolean,.dg .cr.number,.dg .cr.function,.dg .cr.string{border-left-color:var(--fg)!important}
 .dg .cr.function{border-left-color:var(--acc)!important}
-.dg .cr.function:hover{background:#06323a!important}
+.dg .cr.function:hover{background:rgba(6,50,58,.6)!important}
