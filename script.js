@@ -36,15 +36,15 @@ const canvas = document.getElementsByTagName('canvas')[0];
 resizeCanvas();
 
 let config = {
-    SIM_RESOLUTION: 256,
+    SIM_RESOLUTION: 128,
     DYE_RESOLUTION: 1024,
     CAPTURE_RESOLUTION: 512,
-    DENSITY_DISSIPATION: 2.0,
-    VELOCITY_DISSIPATION: 0.72,
-    PRESSURE: 1.0,
+    DENSITY_DISSIPATION: 1.7,
+    VELOCITY_DISSIPATION: 0.2,
+    PRESSURE: 0.8,
     PRESSURE_ITERATIONS: 20,
-    CURL: 50,
-    SPLAT_RADIUS: 0.12,
+    CURL: 18,
+    SPLAT_RADIUS: 0.25,
     SPLAT_FORCE: 6000,
     SHADING: true,
     COLORFUL: true,
@@ -55,8 +55,8 @@ let config = {
     BLOOM: true,
     BLOOM_ITERATIONS: 8,
     BLOOM_RESOLUTION: 256,
-    BLOOM_INTENSITY: 0.5,
-    BLOOM_THRESHOLD: 0.5,
+    BLOOM_INTENSITY: 0.6,
+    BLOOM_THRESHOLD: 0.6,
     BLOOM_SOFT_KNEE: 0.7,
     SUNRAYS: true,
     SUNRAYS_RESOLUTION: 196,
@@ -82,7 +82,7 @@ pointers.push(new pointerPrototype());
 
 const { gl, ext } = getWebGLContext(canvas);
 
-// Mobile no longer auto-downgrades quality so Tom's defaults (high / sim 256 / bloom / sunrays) apply on a fresh visit.
+// Mobile no longer auto-downgrades quality; quality stays high (1024) on a fresh visit, matching the pre-t297 desktop default. !ext.supportLinearFiltering still falls back.
 if (!ext.supportLinearFiltering) {
     config.DYE_RESOLUTION = 512;
     config.SHADING = false;
@@ -91,7 +91,7 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 50, BLOOM_INTENSITY: 0.5, REACT: 0.5, SPEED: 0.5, SENSE: 2.5, BASS: 1.3, MID: 1.2, HIGH: 1.2, COLOR_RAND: 1.0, SOURCE: 'player', MIC_GAIN: 1.0, MIC_AUTO: true, STEREO: false, STEREO_DEPTH: 0.35, STEREO_VIEW: 'parallel', STEREO_DIVIDER: true };
+const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SPEED: 1.0, SENSE: 1.0, BASS: 1.3, MID: 1.2, HIGH: 1.2, COLOR_RAND: 0.2, SOURCE: 'player', MIC_GAIN: 1.0, MIC_AUTO: true, STEREO: false, STEREO_DEPTH: 0.35, STEREO_VIEW: 'parallel', STEREO_DIVIDER: true };
 config.CURL = vfxBase.CURL;
 config.BLOOM_INTENSITY = vfxBase.BLOOM_INTENSITY;
 
@@ -109,21 +109,21 @@ function clonePlain (src) {
 function vfxExpoFwd (t, k) { return (Math.exp(k * t) - 1) / (Math.exp(k) - 1); }
 function vfxExpoInv (x, k) { return Math.log1p(Math.max(0, x) * (Math.exp(k) - 1)) / k; }
 const VFX_SLIDERS = {
-    DENSITY_DECAY:   { dst: 'config', key: 'DENSITY_DISSIPATION', min: 0, max: 4,   curve: 'expo', k: 3, def: 2.0,  label: 'density decay' },
-    VELOCITY_DECAY:  { dst: 'config', key: 'VELOCITY_DISSIPATION',min: 0, max: 4,   curve: 'expo', k: 3, def: 0.72, label: 'velocity decay' },
-    PRESSURE:        { dst: 'config', key: 'PRESSURE',            min: 0, max: 1,   curve: 'lin',  k: 0, def: 1.0,  label: 'pressure' },
-    VORTICITY:       { dst: 'base',   key: 'CURL',                min: 0, max: 50,  curve: 'expo', k: 2, def: 50,   label: 'vorticity' },
-    SPLAT_SIZE:      { dst: 'config', key: 'SPLAT_RADIUS',        min: 0, max: 1,   curve: 'expo', k: 2, def: 0.12, label: 'splat size' },
+    DENSITY_DECAY:   { dst: 'config', key: 'DENSITY_DISSIPATION', min: 0, max: 4,   curve: 'expo', k: 3, def: 1.7,  label: 'density decay' },
+    VELOCITY_DECAY:  { dst: 'config', key: 'VELOCITY_DISSIPATION',min: 0, max: 4,   curve: 'expo', k: 3, def: 0.2,  label: 'velocity decay' },
+    PRESSURE:        { dst: 'config', key: 'PRESSURE',            min: 0, max: 1,   curve: 'lin',  k: 0, def: 0.8,  label: 'pressure' },
+    VORTICITY:       { dst: 'base',   key: 'CURL',                min: 0, max: 50,  curve: 'expo', k: 2, def: 18,   label: 'vorticity' },
+    SPLAT_SIZE:      { dst: 'config', key: 'SPLAT_RADIUS',        min: 0, max: 1,   curve: 'expo', k: 2, def: 0.25, label: 'splat size' },
     BASS:            { dst: 'base',   key: 'BASS',                min: 0, max: 2,   curve: 'expo', k: 2, def: 1.3,  label: 'bass' },
     MID:             { dst: 'base',   key: 'MID',                 min: 0, max: 2,   curve: 'expo', k: 2, def: 1.2,  label: 'mid' },
     HIGH:            { dst: 'base',   key: 'HIGH',                min: 0, max: 2,   curve: 'expo', k: 2, def: 1.2,  label: 'high' },
-    REACT:           { dst: 'base',   key: 'REACT',               min: 0, max: 2,   curve: 'expo', k: 2, def: 0.5,  label: 'reactivity' },
-    SPEED:           { dst: 'base',   key: 'SPEED',               min: 0, max: 2,   curve: 'lin',  k: 0, def: 0.5,  label: 'speed' },
-    SENSE:           { dst: 'base',   key: 'SENSE',               min: 0, max: 2.5, curve: 'lin',  k: 0, def: 2.5,  label: 'beat sense' },
-    COLOR_RAND:      { dst: 'base',   key: 'COLOR_RAND',          min: 0, max: 1,   curve: 'lin',  k: 0, def: 1.0,  label: 'color rand' },
+    REACT:           { dst: 'base',   key: 'REACT',               min: 0, max: 2,   curve: 'expo', k: 2, def: 1.0,  label: 'reactivity' },
+    SPEED:           { dst: 'base',   key: 'SPEED',               min: 0, max: 2,   curve: 'lin',  k: 0, def: 1.0,  label: 'speed' },
+    SENSE:           { dst: 'base',   key: 'SENSE',               min: 0, max: 2.5, curve: 'lin',  k: 0, def: 1.0,  label: 'beat sense' },
+    COLOR_RAND:      { dst: 'base',   key: 'COLOR_RAND',          min: 0, max: 1,   curve: 'lin',  k: 0, def: 0.2,  label: 'color rand' },
     MIC_GAIN:        { dst: 'base',   key: 'MIC_GAIN',            min: 0, max: 8,   curve: 'expo', k: 2, def: 1.0,  label: 'mic gain' },
-    BLOOM_INTENSITY: { dst: 'base',   key: 'BLOOM_INTENSITY',     min: 0, max: 2,   curve: 'expo', k: 2, def: 0.5,  label: 'intensity' },
-    BLOOM_THRESHOLD: { dst: 'config', key: 'BLOOM_THRESHOLD',     min: 0, max: 1,   curve: 'lin',  k: 0, def: 0.5,  label: 'threshold' },
+    BLOOM_INTENSITY: { dst: 'base',   key: 'BLOOM_INTENSITY',     min: 0, max: 2,   curve: 'expo', k: 2, def: 0.6,  label: 'intensity' },
+    BLOOM_THRESHOLD: { dst: 'config', key: 'BLOOM_THRESHOLD',     min: 0, max: 1,   curve: 'lin',  k: 0, def: 0.6,  label: 'threshold' },
     SUNRAYS_WEIGHT:  { dst: 'config', key: 'SUNRAYS_WEIGHT',      min: 0, max: 1,   curve: 'lin',  k: 0, def: 1.0,  label: 'weight' },
     STEREO_DEPTH:    { dst: 'base',   key: 'STEREO_DEPTH',        min: 0, max: 1,   curve: 'lin',  k: 0, def: 0.35, label: 'depth' }
 };
