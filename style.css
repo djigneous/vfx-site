@@ -176,5 +176,7 @@ button.link{border:none;background:none;color:var(--dim);text-decoration:underli
 .dg .cr.function{border-left-color:var(--acc)!important}
 .dg .cr.function:hover{background:rgba(6,50,58,.6)!important}
 
-.dg .cr.number.pct input[type=text]{width:28px;padding-right:1px;text-align:right;box-sizing:border-box}
-.dg .cr.number.pct .pct-suf{display:inline;margin-left:1px;color:var(--fg);pointer-events:none}
+.dg .cr.number.pct .c{white-space:nowrap}
+.dg .cr.number.pct .pct-wrap{float:right;width:30%;display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box}
+.dg .cr.number.pct .pct-wrap input[type=text]{width:28px;float:none;margin:0;padding-right:1px;text-align:right;box-sizing:border-box}
+.dg .cr.number.pct .pct-suf{flex:none;margin-left:1px;color:var(--fg);pointer-events:none}

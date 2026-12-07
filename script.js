@@ -266,13 +266,22 @@ function decoratePct (ctrl) {
     while (li && li.tagName !== 'LI') li = li.parentElement;
     if (li) li.classList.add('pct');
     const box = ctrl.domElement;
-    if (!box || box.querySelector('.pct-suf')) return;
+    if (!box || box.querySelector('.pct-wrap')) return;
+    const input = box.querySelector('input');
     const suf = document.createElement('span');
     suf.className = 'pct-suf';
     suf.textContent = '%';
-    const input = box.querySelector('input');
-    if (input && input.parentNode) input.parentNode.insertBefore(suf, input.nextSibling);
-    else box.appendChild(suf);
+    // Keep the % inside the original 30% value slot so the 66% slider stays on this row.
+    // A sibling suffix after the input made the track wrap onto the next setting.
+    if (input && input.parentNode) {
+        const wrap = document.createElement('span');
+        wrap.className = 'pct-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        wrap.appendChild(suf);
+    } else {
+        box.appendChild(suf);
+    }
 }
 function addPctSlider (folder, id, listen) {
     const s = VFX_SLIDERS[id];
