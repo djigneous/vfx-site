@@ -137,13 +137,25 @@
     }
     $('btn-opts').addEventListener('click', () => opts(!body.classList.contains('opts')));
 
-    // full screen (Fullscreen API; iOS iPhone has none, so fall back to an immersive mode that hides the UI)
+    // full screen: Fullscreen API on documentElement so the player tab stays in the tree.
+    // iOS iPhone has no Fullscreen API, so fall back to an immersive mode with the same chrome.
     const root = document.documentElement;
     const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    let fsPrevPlayer; // restore open/collapsed state when leaving fullscreen
+    function enterFsChrome() {
+        if (fsPrevPlayer === undefined) fsPrevPlayer = !body.classList.contains('pl-hidden');
+        showPlayer(false);
+        hintExit();
+    }
+    function exitFsChrome() {
+        if (fsPrevPlayer !== undefined) { showPlayer(fsPrevPlayer); fsPrevPlayer = undefined; }
+    }
     function fsSync() {
         const on = !!fsEl();
+        const was = body.classList.contains('fs');
         body.classList.toggle('fs', on);
-        if (on) hintExit();
+        if (on && !was) enterFsChrome();
+        else if (!on && was && !body.classList.contains('immersive')) exitFsChrome();
     }
     function hintExit() { const x = $('fsx'); x.classList.add('show'); clearTimeout(hintExit.t); hintExit.t = setTimeout(() => x.classList.remove('show'), 3000); }
     function enterFS() {
@@ -155,7 +167,12 @@
         if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
         immersive(false);
     }
-    function immersive(v) { body.classList.toggle('immersive', v); if (v) hintExit(); }
+    function immersive(v) {
+        const was = body.classList.contains('immersive');
+        body.classList.toggle('immersive', v);
+        if (v && !was) enterFsChrome();
+        else if (!v && was && !fsEl()) exitFsChrome();
+    }
     function toggleFS() { (fsEl() || body.classList.contains('immersive')) ? exitFS() : enterFS(); }
     document.addEventListener('fullscreenchange', fsSync);
     document.addEventListener('webkitfullscreenchange', fsSync);

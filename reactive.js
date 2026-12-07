@@ -1,14 +1,14 @@
 'use strict';
 /*
   tomGRIM // VFX audio-reactive layer.
-  Web Audio AnalyserNode -> bands:
-    bass   (35-150 Hz)   onset detector -> beat splats (more, bigger, harder with strength)
+  Web Audio AnalyserNode -> bands (defaults match "lows big/hard, mids medium, highs small-but-many"):
+    bass   (35-150 Hz)   onset detector -> few large, high-force radial bursts
     snare  (1.5-4 kHz)   onset detector -> side splats
-    mids   (300-2 kHz)   orbiting emitters + splat count
-    highs  (4-12 kHz)    hat sparkle splats + splat count
-    centroid + highs     -> color hue
+    mids   (300-2 kHz)   orbiting emitters, medium radius and force
+    highs  (4-12 kHz)    sparkle swarm: many tiny low-force splats, count follows high energy
+    centroid + highs     -> color hue (COLOR_RAND adds per-splat hue/sat jitter)
     overall energy       -> vorticity (CURL) and bloom intensity
-  With no music playing there is a gentle ambient drift. Everything modulates around the user's option values.
+  With no music playing there is a gentle ambient drift. Band sliders and reactivity scale the effect.
 */
 (function () {
     const F = window.FLUID;
@@ -51,7 +51,10 @@
     }
 
     function emit(x, y, dx, dy, hue, val, radius) {
-        const c = F.HSVtoRGB(((hue % 1) + 1) % 1, 1, 1);
+        const r = clamp(base.COLOR_RAND, 0, 1);
+        const h = ((hue + (Math.random() - 0.5) * 2 * r) % 1 + 1) % 1;
+        const sat = 1 - r * Math.random() * 0.55;
+        const c = F.HSVtoRGB(h, sat, 1);
         F.splat(x, y, dx, dy, { r: c.r * val, g: c.g * val, b: c.b * val }, radius);
         S.splats++;
     }
@@ -124,48 +127,50 @@
         let dh = ((hueT - S.hue) % 1 + 1.5) % 1 - 0.5;
         S.hue += dh * Math.min(1, dt * 1.6);
 
-        let budget = 10;
+        let budget = 18;
         const asp = F.canvas.width / F.canvas.height;
+        const bassR = base.BASS, midR = base.MID, highR = base.HIGH;
 
-        // bass kick: radial burst from around the centre, bigger/harder with strength
+        // bass kick: few large, forceful radial bursts from around the centre
         if (on.kick > 0) {
             S.lastKick = S.t; S.onsets++; S.beatPulse = on.kick;
             const st = on.kick;
-            const n = Math.min(7, 1 + Math.round(st * 2 + S.mid * 3 + S.high * 2));
+            const n = Math.min(5, 1 + Math.round(st * 2 * (0.65 + 0.35 * bassR)));
             const a0 = Math.random() * TAU;
             S.hue += 0.035;
             for (let i = 0; i < n && budget > 0; i++, budget--) {
-                const a = a0 + i * TAU / n + (Math.random() - 0.5) * 0.4;
+                const a = a0 + i * TAU / n + (Math.random() - 0.5) * 0.35;
                 const r = 0.03 + Math.random() * 0.14;
                 const x = 0.5 + Math.cos(a) * r * (asp > 1 ? 1 / asp : 1), y = 0.5 + Math.sin(a) * r * (asp > 1 ? 1 : asp);
-                const f = (1800 + 5200 * st) * (0.6 + 0.4 * react);
-                emit(x, y, Math.cos(a) * f, Math.sin(a) * f, S.hue + i * 0.07, 0.22 + st * 0.5, cfg.SPLAT_RADIUS * (0.7 + st * 0.9));
+                const f = (2800 + 7800 * st) * (0.65 + 0.45 * react) * bassR;
+                emit(x, y, Math.cos(a) * f, Math.sin(a) * f, S.hue + i * 0.07, 0.26 + st * 0.55, cfg.SPLAT_RADIUS * (1.2 + st * 1.15) * (0.7 + 0.3 * bassR));
             }
         }
-        // snare / clap: two inward side splats
+        // snare / clap: two inward side splats (scaled with mid response)
         if (on.sn > 0) {
             S.lastSnare = S.t; S.snares++;
             for (const side of [0.08, 0.92]) {
                 if (budget-- <= 0) break;
-                emit(side, 0.3 + Math.random() * 0.4, (side < 0.5 ? 1 : -1) * (1200 + 2600 * on.sn), (Math.random() - 0.5) * 900, S.hue + 0.3, 0.18 + on.sn * 0.3, cfg.SPLAT_RADIUS * (0.5 + on.sn * 0.4));
+                emit(side, 0.3 + Math.random() * 0.4, (side < 0.5 ? 1 : -1) * (1200 + 2600 * on.sn) * midR, (Math.random() - 0.5) * 900, S.hue + 0.3, 0.18 + on.sn * 0.3, cfg.SPLAT_RADIUS * (0.5 + on.sn * 0.4));
             }
         }
         if (live) {
-            // highs: hat sparkle, count follows the high band
-            S.acc.hi += Math.pow(S.high * 2.2, 1.6) * dt * 28 * react;
+            // highs: sparkle swarm — many tiny low-force splats, count follows high-band energy
+            S.acc.hi += Math.pow(S.high * 2.8, 1.3) * dt * 52 * react * highR;
             while (S.acc.hi >= 1 && budget > 0) {
                 S.acc.hi -= 1; budget--;
-                emit(Math.random(), Math.random(), (Math.random() - 0.5) * 700, (Math.random() - 0.5) * 700, S.hue + 0.25 + Math.random() * 0.2, 0.12 + S.high * 0.35, cfg.SPLAT_RADIUS * 0.28);
+                const f = 320 + S.high * 180;
+                emit(Math.random(), Math.random(), (Math.random() - 0.5) * f, (Math.random() - 0.5) * f, S.hue + 0.25 + Math.random() * 0.2, 0.1 + S.high * 0.28, cfg.SPLAT_RADIUS * 0.13);
             }
-            S.acc.hi = Math.min(S.acc.hi, 2);
-            // mids: two orbiting emitters shedding swirls
-            S.acc.mid += S.mid * S.mid * 4 * dt * 22 * react;
+            S.acc.hi = Math.min(S.acc.hi, 4);
+            // mids: two orbiting emitters, medium radius and force
+            S.acc.mid += S.mid * S.mid * 4 * dt * 18 * react * midR;
             while (S.acc.mid >= 1 && budget > 0) {
                 S.acc.mid -= 1; budget--;
                 const k = Math.random() < 0.5 ? 0 : 1, ph = S.t * (0.55 + k * 0.23) + k * 3.1;
                 const x = 0.5 + 0.34 * Math.cos(ph) / Math.max(asp, 1) * Math.min(asp, 1.8), y = 0.5 + 0.3 * Math.sin(ph * 1.3);
-                const f = 500 + S.mid * 2600;
-                emit(x, y, -Math.sin(ph) * f, Math.cos(ph * 1.3) * f, S.hue + k * 0.4, 0.14 + S.mid * 0.3, cfg.SPLAT_RADIUS * 0.5);
+                const f = (700 + S.mid * 2000) * midR;
+                emit(x, y, -Math.sin(ph) * f, Math.cos(ph * 1.3) * f, S.hue + k * 0.4, 0.14 + S.mid * 0.3, cfg.SPLAT_RADIUS * 0.55);
             }
             S.acc.mid = Math.min(S.acc.mid, 2);
         }

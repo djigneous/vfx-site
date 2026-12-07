@@ -93,7 +93,7 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SENSE: 1.0 };
+const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2 };
 config.CURL = vfxBase.CURL;
 
 startGUI();
@@ -202,9 +202,13 @@ function startGUI () {
     gui.add(config, 'SHADING').name('shading').onFinishChange(updateKeywords);
     gui.add(config, 'PAUSED').name('paused').listen();
 
-    let audioFolder = gui.addFolder('Audio reactivity');
+    let audioFolder = gui.addFolder('Audio');
+    audioFolder.add(vfxBase, 'BASS', 0, 2.0).name('bass response');
+    audioFolder.add(vfxBase, 'MID', 0, 2.0).name('mid response');
+    audioFolder.add(vfxBase, 'HIGH', 0, 2.0).name('high response');
     audioFolder.add(vfxBase, 'REACT', 0, 2.0).name('reactivity');
     audioFolder.add(vfxBase, 'SENSE', 0.5, 2.5).name('beat sensitivity');
+    audioFolder.add(vfxBase, 'COLOR_RAND', 0, 1.0).name('color randomness');
     audioFolder.open();
 
     gui.add({ fun: () => { splatStack.push(parseInt(Math.random() * 20) + 5); } }, 'fun').name('Random splats (R)');
