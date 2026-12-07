@@ -223,7 +223,7 @@ function startGUI () {
     audioFolder.add(vfxBase, 'SENSE', 0.5, 2.5).name('beat sensitivity');
     audioFolder.add(vfxBase, 'COLOR_RAND', 0, 1.0).name('color randomness');
     const autoCtrl = audioFolder.add(vfxBase, 'AUTO_SPLATS').name('auto splats');
-    const rateCtrl = audioFolder.add(vfxBase, 'AUTO_SPLAT_RATE', { '1 bar': 1, '1/2 bar': 0.5 }).name('splat rate');
+    const rateCtrl = audioFolder.add(vfxBase, 'AUTO_SPLAT_RATE', { '1/4 note': 0.25, '1/2 bar': 0.5, '1 bar': 1, '2 bars': 2, '4 bars': 4 }).name('splat rate');
     const srcCtrl = audioFolder.add(vfxBase, 'SOURCE', { 'PLAYER': 'player', 'MIC': 'mic' }).name('source');
     const gainCtrl = audioFolder.add(vfxBase, 'MIC_GAIN', 0, 8.0).name('mic gain').listen();
     const calCtrl = audioFolder.add(vfxBase, 'MIC_AUTO').name('auto calibrate');

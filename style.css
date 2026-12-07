@@ -69,7 +69,17 @@ input[type=range]::-moz-range-thumb{width:12px;height:18px;background:var(--br);
 #list .grp.shut .tr{display:none}
 
 #tab{bottom:max(90px,env(safe-area-inset-bottom));transform:translateX(-110%);transition:transform .28s ease}
-#mic-tab{bottom:calc(max(90px,env(safe-area-inset-bottom)) + 118px + 8px);top:auto}
+#mic-tab{bottom:calc(max(90px,env(safe-area-inset-bottom)) + 118px + 29px);top:auto}
+#beat-dot{position:fixed;z-index:13;width:15px;height:15px;border-radius:50%;
+  left:11px;bottom:calc(max(90px,env(safe-area-inset-bottom)) + 118px + 6px);top:auto;
+  pointer-events:none;opacity:0;background:transparent;border:none;box-shadow:none;padding:0;min-height:0}
+#beat-dot.flash{animation:beatflash .14s ease-out}
+@keyframes beatflash{
+  0%{opacity:0;background:transparent;box-shadow:none}
+  18%{opacity:1;background:var(--fg);box-shadow:0 0 8px var(--fg),0 0 14px var(--fg)}
+  48%{opacity:1;background:#fff;box-shadow:0 0 10px #fff,0 0 16px var(--fg)}
+  100%{opacity:0;background:transparent;box-shadow:none}
+}
 body.pl-hidden #player{transform:translateX(calc(-100% - 20px));opacity:0;pointer-events:none}
 body.pl-hidden #tab{transform:none}
 

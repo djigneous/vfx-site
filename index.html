@@ -56,6 +56,7 @@
   <div id="list" role="list" aria-label="Track list"></div>
 </section>
 <button id="tab" class="edge-tab left" aria-label="Show player" title="Show player (H)"><span>&#9835; PLAYER</span></button>
+<div id="beat-dot" aria-hidden="true"></div>
 <button id="mic-tab" class="edge-tab left" type="button" aria-pressed="false" title="Microphone input" aria-label="Microphone input"><span>&#x25C9; MIC</span></button>
 <div id="vu" aria-hidden="true"><div id="vu-fill"></div><div id="vu-peak"></div></div>
 <div id="mic-msg" role="status"></div>
@@ -87,8 +88,9 @@
       <p><b>speed</b> — overall motion multiplier. 1 is the default calmer level; raise it for faster smoke, lower it to settle down.</p>
       <p><b>beat sensitivity</b> — how easily a kick is detected.</p>
       <p><b>color randomness</b> — 0 follows the music colors; higher is more random per burst.</p>
-      <p><b>auto splats</b> — on/off. When on, a random burst fires on the track's beat grid. In MIC mode it follows a detected tempo, or the kicks if tempo is still settling.</p>
-      <p><b>splat rate</b> — every 1 bar or every 1/2 bar (4/4, from the track BPM). Only used while auto splats is on.</p>
+      <p><b>auto splats</b> — on/off. When on, a random burst fires on the beat clock. In MIC mode it follows a detected tempo, or the kicks if tempo is still settling.</p>
+      <p><b>splat rate</b> — 1/4 note, 1/2 bar, 1 bar, 2 bars, or 4 bars (4/4, from the track BPM, locked to the beat clock). Only used while auto splats is on. Default is 1 bar.</p>
+      <p><b>The beat dot</b> — the small circle just above the PLAYER tab flashes cyan then white on every beat, even when a kick is not detected.</p>
       <p><b>source</b> — PLAYER uses the track; MIC listens to a microphone and pauses the player. Same bands, kicks, and + / X patterns.</p>
       <p><b>mic gain</b> — input level when auto calibrate is off.</p>
       <p><b>auto calibrate</b> — on by default. Rides the mic level for the first few seconds, then keeps a steady range. Uncheck to set gain by hand.</p>

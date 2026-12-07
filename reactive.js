@@ -7,8 +7,8 @@
     highs  (3.5-12 kHz)    energy         -> small horizontal bursts (the +)
     centroid + highs       -> color hue (COLOR_RAND adds per-splat hue/sat jitter)
     overall energy         -> vorticity (CURL) and bloom intensity (softened; SPEED scales motion)
-  Auto splats fire the random-burst function on a 4/4 bar grid from the track BPM,
-  phase-aligned to detected kicks when possible, otherwise to the track start.
+  A beat clock (PLL on the track BPM, phase-corrected from kicks) fires a vertical
+  bass burst and the beat-dot flash on every beat. Auto splats lock to that clock.
   MIC mode feeds the same analyser from getUserMedia (player paused); with no track
   BPM, auto splats follow a detected tempo or kick-driven bursts.
   With no music playing there is a gentle ambient drift.
@@ -29,6 +29,11 @@
         acc: { hi: 0, mid: 0, lo: 0, amb: 0 }, lastBeat: 0, beatPulse: 0,
         splatOrigin: null, lastSplatSlot: -1, suppressSplatSlot: true,
         bandSplats: { bass: 0, mid: 0, high: 0, auto: 0 },
+        clock: {
+            origin: 0, lastSlot: -1, suppress: true, lastBeatAud: -9, pending: 0,
+            flipHits: 0, goodHits: 0,
+            stats: { beats: 0, visuals: 0, kicks: 0, strongKicks: 0, merged: 0, errors: [] }
+        },
         source: 'player', micOn: false, micStream: null, micSrc: null, micGainNode: null, mediaSrc: null,
         micLevel: 0, micPeak: 0, micMsg: '', micCalT: 0, rollRms: 0.02,
         detectedBpm: 0, kickTimes: [], kickBurst: 0
@@ -160,9 +165,20 @@
     };
 
     S.resetBarGrid = function (keepOrigin) {
-        if (!keepOrigin) S.splatOrigin = null;
+        if (!keepOrigin) {
+            S.splatOrigin = null;
+            S.clock.origin = 0;
+            S.clock.goodHits = 0;
+            S.clock.flipHits = 0;
+        }
         S.lastSplatSlot = -1;
         S.suppressSplatSlot = true;
+        S.clock.lastSlot = -1;
+        S.clock.suppress = true;
+        S.clock.pending = 0;
+    };
+    S.resetClockStats = function () {
+        S.clock.stats = { beats: 0, visuals: 0, kicks: 0, strongKicks: 0, merged: 0, errors: [] };
     };
 
     function band(lo, hi) {
@@ -256,46 +272,146 @@
         S.detectedBpm = S.detectedBpm ? S.detectedBpm * 0.65 + bpm * 0.35 : bpm;
     }
 
-    function alignAndAutoSplat(on) {
-        if (!F.randomSplats) return;
+    function audioTime() {
+        if (S.micOn && S.source === 'mic') return S.t;
+        if (S.audio && isFinite(S.audio.currentTime)) return S.audio.currentTime;
+        return S.t;
+    }
+
+    function clockPeriod() {
         const mic = S.micOn && S.source === 'mic';
-        if (!mic && (!S.audio || !isFinite(S.audio.currentTime))) return;
-        if (on.kick > 0) noteKickTempo();
-        if (!base.AUTO_SPLATS) return;
-        const rate = base.AUTO_SPLAT_RATE === 0.5 ? 0.5 : 1;
-        const bpm = mic ? (S.detectedBpm || 0) : (S.bpm || 120);
-        if (!bpm) {
+        const bpm = mic ? (S.detectedBpm || S.bpm || 0) : (S.bpm || 120);
+        return bpm > 0 ? 60 / bpm : 0;
+    }
+
+    function splatRateSteps() {
+        const r = Number(base.AUTO_SPLAT_RATE);
+        if (r === 0.25) return 1;
+        if (r === 0.5) return 2;
+        if (r === 2) return 8;
+        if (r === 4) return 16;
+        return 4;
+    }
+
+    function correctClockFromKick(t, period, strength) {
+        if (!period) return;
+        const off = (t - S.clock.origin) / period;
+        const nearest = Math.round(off);
+        const frac = off - nearest;
+        const err = frac * period;
+        const abs = Math.abs(err);
+        // half/double-time: a kick halfway between beats may be 180 out or an off-beat
+        if (Math.abs(Math.abs(frac) - 0.5) < 0.08) {
+            S.clock.flipHits++;
+            if (S.clock.flipHits >= 4) {
+                S.clock.origin += period * 0.5;
+                S.clock.flipHits = 0;
+            }
+            return;
+        }
+        // outlier rejection: far from any beat (and not a simple half/double landing)
+        const errHalf = ((t - S.clock.origin) / (period * 0.5) - Math.round((t - S.clock.origin) / (period * 0.5))) * period * 0.5;
+        const errDbl = ((t - S.clock.origin) / (period * 2) - Math.round((t - S.clock.origin) / (period * 2))) * period * 2;
+        const closest = Math.min(abs, Math.abs(errHalf), Math.abs(errDbl));
+        if (closest > 0.12 && Math.abs(frac) > 0.25) return;
+        // gentle pull toward the 1x grid when the kick is near a beat
+        if (abs <= 0.12 || Math.abs(frac) <= 0.25) {
+            S.clock.origin += err * 0.22;
+            S.clock.flipHits = 0;
+            S.clock.goodHits++;
+        }
+    }
+
+    function flashBeatDot() {
+        const el = document.getElementById('beat-dot');
+        if (!el) return;
+        el.classList.remove('flash');
+        void el.offsetWidth;
+        el.classList.add('flash');
+    }
+
+    function fireVerticalBass(st, budget) {
+        const react = base.REACT, bassR = base.BASS;
+        if (bassR <= 0) return budget;
+        const n = Math.min(3, 2 + Math.round(st * (0.4 + 0.5 * bassR)));
+        S.hue += 0.03;
+        for (let i = 0; i < n && budget > 0; i++, budget--) {
+            const dir = (i % 2 === 0) ? 1 : -1;
+            const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.18);
+            const x = 0.5 + (Math.random() - 0.5) * 0.05;
+            const y = 0.5 + dir * (0.02 + Math.random() * 0.06);
+            const f = (2880 + 7440 * st) * (0.65 + 0.4 * react) * bassR;
+            emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.32 + st * 0.6, (F.config ? F.config.SPLAT_RADIUS : cfg.SPLAT_RADIUS) * (1.35 + st * 1.25) * (0.75 + 0.25 * bassR), 'bass');
+        }
+        return budget;
+    }
+
+    // Process kick onsets for tempo/PLL, then tick the beat clock (visual + auto splats).
+    // Returns remaining splat budget and any off-grid kick that should still burst.
+    function runBeatClock(on, budget) {
+        const period = clockPeriod();
+        const t = audioTime();
+        on.clockKick = 0;
+        if (!period || !isFinite(t)) {
             if (on.kick > 0) {
-                S.kickBurst = (S.kickBurst || 0) + 1;
-                const n = rate === 0.5 ? 2 : 4;
-                if (S.kickBurst % n === 0) { F.randomSplats(); S.bandSplats.auto++; }
+                noteKickTempo();
+                on.clockKick = on.kick;
+                if (base.AUTO_SPLATS && F.randomSplats) {
+                    S.kickBurst = (S.kickBurst || 0) + 1;
+                    const n = splatRateSteps();
+                    if (S.kickBurst % n === 0) { F.randomSplats(); S.bandSplats.auto++; }
+                }
             }
-            return;
+            return budget;
         }
-        const t = mic ? S.t : S.audio.currentTime;
-        if (!isFinite(t)) return;
-        const beat = 60 / bpm;
         if (on.kick > 0) {
-            if (S.splatOrigin == null) S.splatOrigin = t;
-            else {
-                const off = (t - S.splatOrigin) / beat;
-                const err = off - Math.round(off);
-                if (Math.abs(err) * beat < 0.09) S.splatOrigin += err * beat * 0.3;
+            noteKickTempo();
+            S.lastKick = S.t;
+            S.onsets++;
+            S.clock.stats.kicks++;
+            if (S.clock.goodHits === 0 && S.clock.origin === 0 && t > 0.02) {
+                S.clock.origin = t - Math.round(t / period) * period;
+            }
+            const off = (t - S.clock.origin) / period;
+            const err = (off - Math.round(off)) * period;
+            if (on.kick >= 0.45) {
+                S.clock.stats.strongKicks++;
+                S.clock.stats.errors.push(err * 1000);
+            }
+            correctClockFromKick(t, period, on.kick);
+            const lastB = S.clock.lastBeatAud;
+            const nextB = S.clock.origin + Math.ceil((t - S.clock.origin) / period - 1e-6) * period;
+            const near = Math.abs(t - lastB) <= 0.06 || Math.abs(t - nextB) <= 0.06;
+            if (near) {
+                S.clock.pending = Math.max(S.clock.pending, on.kick);
+                S.clock.stats.merged++;
+            } else {
+                on.clockKick = on.kick;
             }
         }
-        const interval = rate * 4 * beat; // 1 bar = 4 beats, 1/2 bar = 2 beats
-        const origin = (S.splatOrigin != null) ? S.splatOrigin : (mic ? S.t : 0);
-        const slot = Math.floor((t - origin) / interval);
-        if (S.suppressSplatSlot) {
-            S.lastSplatSlot = slot;
-            S.suppressSplatSlot = false;
-            return;
+        const slot = Math.floor((t - S.clock.origin) / period + 1e-4);
+        if (S.clock.suppress) {
+            S.clock.lastSlot = slot;
+            S.clock.suppress = false;
+            return budget;
         }
-        if (slot !== S.lastSplatSlot && slot >= 0) {
-            S.lastSplatSlot = slot;
-            F.randomSplats();
-            S.bandSplats.auto++;
+        if (slot !== S.clock.lastSlot && slot >= 0) {
+            S.clock.lastSlot = slot;
+            S.clock.lastBeatAud = S.clock.origin + slot * period;
+            S.clock.stats.beats++;
+            const st = Math.max(0.42, S.clock.pending);
+            S.clock.pending = 0;
+            S.beatPulse = st;
+            S.lastKick = S.t;
+            budget = fireVerticalBass(st, budget);
+            flashBeatDot();
+            S.clock.stats.visuals++;
+            if (base.AUTO_SPLATS && F.randomSplats && (slot % splatRateSteps() === 0)) {
+                F.randomSplats();
+                S.bandSplats.auto++;
+            }
         }
+        return budget;
     }
 
     function updateMicGain(dt) {
@@ -344,7 +460,6 @@
             if (micLive) updateMicGain(dt);
             if (S.flatT > 1.2) { if (!S.fallback) console.warn('VFX: analyser is silent, using BPM fallback'); S.fallback = true; }
             if (S.fallback) on = syntheticOnsets(dt);
-            alignAndAutoSplat(on);
         } else {
             S.eNorm += (0.12 - S.eNorm) * Math.min(1, dt * 2);
             S.mid *= 0.9; S.high *= 0.9; S.bass *= 0.9;
@@ -368,20 +483,11 @@
         const bassR = base.BASS, midR = base.MID, highR = base.HIGH;
         const nB = S.nBass, nM = S.nMid, nH = S.nHigh;
 
-        // LOWS: mostly vertical outward from centre (up / down) — big and hard
-        if (on.kick > 0) {
-            S.lastKick = S.t; S.onsets++; S.beatPulse = on.kick;
-            const st = on.kick;
-            const n = Math.min(3, 2 + Math.round(st * (0.4 + 0.5 * bassR)));
-            S.hue += 0.03;
-            for (let i = 0; i < n && budget > 0; i++, budget--) {
-                const dir = (i % 2 === 0) ? 1 : -1;
-                const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.18);
-                const x = 0.5 + (Math.random() - 0.5) * 0.05;
-                const y = 0.5 + dir * (0.02 + Math.random() * 0.06);
-                const f = (2880 + 7440 * st) * (0.65 + 0.4 * react) * bassR;
-                emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.32 + st * 0.6, cfg.SPLAT_RADIUS * (1.35 + st * 1.25) * (0.75 + 0.25 * bassR), 'bass');
-            }
+        // Beat clock: guaranteed vertical + burst on every beat; merge kicks within 60ms
+        if (live) budget = runBeatClock(on, budget);
+        if (on.clockKick > 0) {
+            S.lastKick = S.t; S.onsets++; S.beatPulse = on.clockKick;
+            budget = fireVerticalBass(on.clockKick, budget);
         }
         if (live && bassR > 0) {
             S.acc.lo += Math.pow(nB, 1.35) * dt * 5 * react * bassR * spd;

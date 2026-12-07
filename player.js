@@ -160,12 +160,26 @@
         splat.style.top = cy + 'px';
         splat.style.bottom = 'auto';
         splat.style.transform = 'translateY(-50%)';
+        // PLAYER tab resting box (ignore the hide-transform) so the beat dot stays above the pop-out slot
+        const tabW = tab.offsetWidth || 37, tabH = tab.offsetHeight || 110;
+        const tabBottom = parseFloat(getComputedStyle(tab).bottom) || 90;
+        const tabTopRest = window.innerHeight - tabBottom - tabH;
+        const beatDot = $('beat-dot');
+        if (beatDot) {
+            const ds = 15;
+            beatDot.style.width = ds + 'px';
+            beatDot.style.height = ds + 'px';
+            beatDot.style.left = Math.round(tabW / 2 - ds / 2) + 'px';
+            beatDot.style.top = Math.round(tabTopRest - 6 - ds) + 'px';
+            beatDot.style.bottom = 'auto';
+        }
         const micTab = $('mic-tab'), vu = $('vu'), micMsg = $('mic-msg');
         if (micTab) {
             const mh = micTab.offsetHeight || 110;
             const home = $('home-tab');
             const hr = home ? home.getBoundingClientRect() : { bottom: 0 };
-            let micTop = tr.top - 8 - mh;
+            // leave room for the beat dot between MIC and PLAYER when the tab is showing
+            let micTop = tabTopRest - 8 - 15 - 6 - mh;
             if (playerOpen) {
                 const cs = getComputedStyle(player);
                 const pTop = window.innerHeight - (parseFloat(cs.bottom) || 12) - player.offsetHeight;
