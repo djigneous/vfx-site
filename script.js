@@ -36,15 +36,15 @@ const canvas = document.getElementsByTagName('canvas')[0];
 resizeCanvas();
 
 let config = {
-    SIM_RESOLUTION: 128,
+    SIM_RESOLUTION: 256,
     DYE_RESOLUTION: 1024,
     CAPTURE_RESOLUTION: 512,
-    DENSITY_DISSIPATION: 1.7,
-    VELOCITY_DISSIPATION: 0.2,
-    PRESSURE: 0.8,
+    DENSITY_DISSIPATION: 2.0,
+    VELOCITY_DISSIPATION: 0.72,
+    PRESSURE: 1.0,
     PRESSURE_ITERATIONS: 20,
-    CURL: 30,
-    SPLAT_RADIUS: 0.25,
+    CURL: 50,
+    SPLAT_RADIUS: 0.12,
     SPLAT_FORCE: 6000,
     SHADING: true,
     COLORFUL: true,
@@ -55,8 +55,8 @@ let config = {
     BLOOM: true,
     BLOOM_ITERATIONS: 8,
     BLOOM_RESOLUTION: 256,
-    BLOOM_INTENSITY: 0.6,
-    BLOOM_THRESHOLD: 0.6,
+    BLOOM_INTENSITY: 0.5,
+    BLOOM_THRESHOLD: 0.5,
     BLOOM_SOFT_KNEE: 0.7,
     SUNRAYS: true,
     SUNRAYS_RESOLUTION: 196,
@@ -82,9 +82,7 @@ pointers.push(new pointerPrototype());
 
 const { gl, ext } = getWebGLContext(canvas);
 
-if (isMobile()) {
-    config.DYE_RESOLUTION = 512;
-}
+// Mobile no longer auto-downgrades quality so Tom's defaults (high / sim 256 / bloom / sunrays) apply on a fresh visit.
 if (!ext.supportLinearFiltering) {
     config.DYE_RESOLUTION = 512;
     config.SHADING = false;
@@ -93,8 +91,9 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 18, BLOOM_INTENSITY: 0.6, REACT: 1.0, SPEED: 1.0, SENSE: 1.0, BASS: 1.0, MID: 1.0, HIGH: 1.0, COLOR_RAND: 0.2, AUTO_SPLATS: true, AUTO_SPLAT_RATE: 1, SOURCE: 'player', MIC_GAIN: 1.0, MIC_AUTO: true, STEREO: false, STEREO_DEPTH: 0.35, STEREO_VIEW: 'parallel', STEREO_DIVIDER: true };
+const vfxBase = { CURL: 50, BLOOM_INTENSITY: 0.5, REACT: 0.5, SPEED: 0.5, SENSE: 2.5, BASS: 1.3, MID: 1.2, HIGH: 1.2, COLOR_RAND: 1.0, SOURCE: 'player', MIC_GAIN: 1.0, MIC_AUTO: true, STEREO: false, STEREO_DEPTH: 0.35, STEREO_VIEW: 'parallel', STEREO_DIVIDER: true };
 config.CURL = vfxBase.CURL;
+config.BLOOM_INTENSITY = vfxBase.BLOOM_INTENSITY;
 
 function clonePlain (src) {
     const o = {};
@@ -104,9 +103,72 @@ function clonePlain (src) {
     }
     return o;
 }
+
+// OPTIONS sliders are shown as 0-100% integers. Internals keep their real ranges.
+// expo curves (k) give finer control at the low end for decay / vorticity / force.
+function vfxExpoFwd (t, k) { return (Math.exp(k * t) - 1) / (Math.exp(k) - 1); }
+function vfxExpoInv (x, k) { return Math.log1p(Math.max(0, x) * (Math.exp(k) - 1)) / k; }
+const VFX_SLIDERS = {
+    DENSITY_DECAY:   { dst: 'config', key: 'DENSITY_DISSIPATION', min: 0, max: 4,   curve: 'expo', k: 3, def: 2.0,  label: 'density decay' },
+    VELOCITY_DECAY:  { dst: 'config', key: 'VELOCITY_DISSIPATION',min: 0, max: 4,   curve: 'expo', k: 3, def: 0.72, label: 'velocity decay' },
+    PRESSURE:        { dst: 'config', key: 'PRESSURE',            min: 0, max: 1,   curve: 'lin',  k: 0, def: 1.0,  label: 'pressure' },
+    VORTICITY:       { dst: 'base',   key: 'CURL',                min: 0, max: 50,  curve: 'expo', k: 2, def: 50,   label: 'vorticity' },
+    SPLAT_SIZE:      { dst: 'config', key: 'SPLAT_RADIUS',        min: 0, max: 1,   curve: 'expo', k: 2, def: 0.12, label: 'splat size' },
+    BASS:            { dst: 'base',   key: 'BASS',                min: 0, max: 2,   curve: 'expo', k: 2, def: 1.3,  label: 'bass' },
+    MID:             { dst: 'base',   key: 'MID',                 min: 0, max: 2,   curve: 'expo', k: 2, def: 1.2,  label: 'mid' },
+    HIGH:            { dst: 'base',   key: 'HIGH',                min: 0, max: 2,   curve: 'expo', k: 2, def: 1.2,  label: 'high' },
+    REACT:           { dst: 'base',   key: 'REACT',               min: 0, max: 2,   curve: 'expo', k: 2, def: 0.5,  label: 'reactivity' },
+    SPEED:           { dst: 'base',   key: 'SPEED',               min: 0, max: 2,   curve: 'lin',  k: 0, def: 0.5,  label: 'speed' },
+    SENSE:           { dst: 'base',   key: 'SENSE',               min: 0, max: 2.5, curve: 'lin',  k: 0, def: 2.5,  label: 'beat sense' },
+    COLOR_RAND:      { dst: 'base',   key: 'COLOR_RAND',          min: 0, max: 1,   curve: 'lin',  k: 0, def: 1.0,  label: 'color rand' },
+    MIC_GAIN:        { dst: 'base',   key: 'MIC_GAIN',            min: 0, max: 8,   curve: 'expo', k: 2, def: 1.0,  label: 'mic gain' },
+    BLOOM_INTENSITY: { dst: 'base',   key: 'BLOOM_INTENSITY',     min: 0, max: 2,   curve: 'expo', k: 2, def: 0.5,  label: 'intensity' },
+    BLOOM_THRESHOLD: { dst: 'config', key: 'BLOOM_THRESHOLD',     min: 0, max: 1,   curve: 'lin',  k: 0, def: 0.5,  label: 'threshold' },
+    SUNRAYS_WEIGHT:  { dst: 'config', key: 'SUNRAYS_WEIGHT',      min: 0, max: 1,   curve: 'lin',  k: 0, def: 1.0,  label: 'weight' },
+    STEREO_DEPTH:    { dst: 'base',   key: 'STEREO_DEPTH',        min: 0, max: 1,   curve: 'lin',  k: 0, def: 0.35, label: 'depth' }
+};
+function vfxPctToReal (spec, pct) {
+    const t = Math.max(0, Math.min(1, (Number(pct) || 0) / 100));
+    const u = spec.curve === 'expo' ? vfxExpoFwd(t, spec.k) : t;
+    return spec.min + (spec.max - spec.min) * u;
+}
+function vfxRealToPct (spec, real) {
+    const span = spec.max - spec.min;
+    const x = span === 0 ? 0 : Math.max(0, Math.min(1, ((Number(real) || 0) - spec.min) / span));
+    const t = spec.curve === 'expo' ? vfxExpoInv(x, spec.k) : x;
+    return Math.round(t * 100);
+}
+const vfxPct = {};
+Object.keys(VFX_SLIDERS).forEach(id => {
+    const s = VFX_SLIDERS[id];
+    const src = s.dst === 'config' ? config : vfxBase;
+    vfxPct[id] = vfxRealToPct(s, src[s.key]);
+});
+function applyPct (id, pct) {
+    const s = VFX_SLIDERS[id];
+    if (!s) return;
+    if (pct != null) vfxPct[id] = Math.max(0, Math.min(100, Math.round(Number(pct))));
+    const real = vfxPctToReal(s, vfxPct[id]);
+    if (s.dst === 'config') config[s.key] = real;
+    else vfxBase[s.key] = real;
+    if (s.key === 'CURL') config.CURL = vfxBase.CURL;
+    if (s.key === 'BLOOM_INTENSITY') config.BLOOM_INTENSITY = vfxBase.BLOOM_INTENSITY;
+}
+function syncPctFromReal (id, real) {
+    const s = VFX_SLIDERS[id];
+    if (!s) return;
+    if (real == null) {
+        const src = s.dst === 'config' ? config : vfxBase;
+        real = src[s.key];
+    }
+    vfxPct[id] = vfxRealToPct(s, real);
+}
+
 // Snapshotted after the mobile / linear-filter adjustments so Restore returns to the actual startup defaults.
+// Percents are the rounded display of the exact reals (reals, not the rounded %, are what Restore writes back).
 const vfxBaseDefaults = clonePlain(vfxBase);
 const configDefaults = clonePlain(config);
+const vfxPctDefaults = clonePlain(vfxPct);
 
 startGUI();
 
@@ -199,33 +261,53 @@ function supportRenderTextureFormat (gl, internalFormat, format, type) {
     return status == gl.FRAMEBUFFER_COMPLETE;
 }
 
+function decoratePct (ctrl) {
+    let li = ctrl.domElement;
+    while (li && li.tagName !== 'LI') li = li.parentElement;
+    if (li) li.classList.add('pct');
+    const box = ctrl.domElement;
+    if (!box || box.querySelector('.pct-suf')) return;
+    const suf = document.createElement('span');
+    suf.className = 'pct-suf';
+    suf.textContent = '%';
+    const input = box.querySelector('input');
+    if (input && input.parentNode) input.parentNode.insertBefore(suf, input.nextSibling);
+    else box.appendChild(suf);
+}
+function addPctSlider (folder, id, listen) {
+    const s = VFX_SLIDERS[id];
+    const ctrl = folder.add(vfxPct, id, 0, 100).step(1).name(s.label);
+    decoratePct(ctrl);
+    ctrl.onChange(v => applyPct(id, v));
+    if (listen && ctrl.listen) ctrl.listen();
+    return ctrl;
+}
+
 function startGUI () {
-    // tomGRIM VFX: dat.GUI is hidden by default (toggle with the [FX] button). CURL and BLOOM_INTENSITY are bound
-    // to vfx.base so the audio reactivity can modulate around the user's setting.
+    // tomGRIM VFX: dat.GUI is hidden by default (toggle with the [FX] button). Sliders are 0-100%.
+    // CURL and BLOOM_INTENSITY are bound to vfx.base so the audio reactivity can modulate around the user's setting.
     var gui = new dat.GUI({ width: 300 });
     window.vfxGUI = gui;
     gui.add(config, 'DYE_RESOLUTION', { 'high': 1024, 'medium': 512, 'low': 256, 'very low': 128 }).name('quality').onFinishChange(initFramebuffers);
     gui.add(config, 'SIM_RESOLUTION', { '32': 32, '64': 64, '128': 128, '256': 256 }).name('sim resolution').onFinishChange(initFramebuffers);
-    gui.add(config, 'DENSITY_DISSIPATION', 0, 4.0).name('density diffusion');
-    gui.add(config, 'VELOCITY_DISSIPATION', 0, 4.0).name('velocity diffusion');
-    gui.add(config, 'PRESSURE', 0.0, 1.0).name('pressure');
-    gui.add(vfxBase, 'CURL', 0, 50).name('vorticity').step(1);
-    gui.add(config, 'SPLAT_RADIUS', 0.01, 1.0).name('splat radius');
+    addPctSlider(gui, 'DENSITY_DECAY');
+    addPctSlider(gui, 'VELOCITY_DECAY');
+    addPctSlider(gui, 'PRESSURE');
+    addPctSlider(gui, 'VORTICITY');
+    addPctSlider(gui, 'SPLAT_SIZE');
     gui.add(config, 'SHADING').name('shading').onFinishChange(updateKeywords);
     gui.add(config, 'PAUSED').name('paused').listen();
 
     let audioFolder = gui.addFolder('Audio');
-    audioFolder.add(vfxBase, 'BASS', 0, 2.0).name('bass response');
-    audioFolder.add(vfxBase, 'MID', 0, 2.0).name('mid response');
-    audioFolder.add(vfxBase, 'HIGH', 0, 2.0).name('high response');
-    audioFolder.add(vfxBase, 'REACT', 0, 2.0).name('reactivity');
-    audioFolder.add(vfxBase, 'SPEED', 0.25, 2.0).name('speed');
-    audioFolder.add(vfxBase, 'SENSE', 0.5, 2.5).name('beat sensitivity');
-    audioFolder.add(vfxBase, 'COLOR_RAND', 0, 1.0).name('color randomness');
-    const autoCtrl = audioFolder.add(vfxBase, 'AUTO_SPLATS').name('auto splats');
-    const rateCtrl = audioFolder.add(vfxBase, 'AUTO_SPLAT_RATE', { '1/4 note': 0.25, '1/2 bar': 0.5, '1 bar': 1, '2 bars': 2, '4 bars': 4 }).name('splat rate');
+    addPctSlider(audioFolder, 'BASS');
+    addPctSlider(audioFolder, 'MID');
+    addPctSlider(audioFolder, 'HIGH');
+    addPctSlider(audioFolder, 'REACT');
+    addPctSlider(audioFolder, 'SPEED');
+    addPctSlider(audioFolder, 'SENSE');
+    addPctSlider(audioFolder, 'COLOR_RAND');
     const srcCtrl = audioFolder.add(vfxBase, 'SOURCE', { 'PLAYER': 'player', 'MIC': 'mic' }).name('source');
-    const gainCtrl = audioFolder.add(vfxBase, 'MIC_GAIN', 0, 8.0).name('mic gain').listen();
+    const gainCtrl = addPctSlider(audioFolder, 'MIC_GAIN', true);
     const calCtrl = audioFolder.add(vfxBase, 'MIC_AUTO').name('auto calibrate');
     function dimRow (ctrl, on) {
         let li = ctrl.domElement;
@@ -234,36 +316,32 @@ function startGUI () {
         li.style.opacity = on ? '1' : '0.4';
         li.style.pointerEvents = on ? '' : 'none';
     }
-    function syncSplatRateUI () { dimRow(rateCtrl, !!vfxBase.AUTO_SPLATS); }
     function syncMicGainUI () {
         dimRow(gainCtrl, !vfxBase.MIC_AUTO);
         if (gainCtrl.updateDisplay) gainCtrl.updateDisplay();
         if (srcCtrl.updateDisplay) srcCtrl.updateDisplay();
         if (calCtrl.updateDisplay) calCtrl.updateDisplay();
     }
-    autoCtrl.onChange(syncSplatRateUI);
     calCtrl.onChange(syncMicGainUI);
     srcCtrl.onChange(v => { if (window.VFX && VFX.setSource) VFX.setSource(v); });
-    window.VFXSyncSplatRateUI = syncSplatRateUI;
     window.VFXSyncMicUI = syncMicGainUI;
-    syncSplatRateUI();
     syncMicGainUI();
     audioFolder.open();
 
     let bloomFolder = gui.addFolder('Bloom');
     bloomFolder.add(config, 'BLOOM').name('enabled').onFinishChange(updateKeywords);
-    bloomFolder.add(vfxBase, 'BLOOM_INTENSITY', 0.1, 2.0).name('intensity');
-    bloomFolder.add(config, 'BLOOM_THRESHOLD', 0.0, 1.0).name('threshold');
+    addPctSlider(bloomFolder, 'BLOOM_INTENSITY');
+    addPctSlider(bloomFolder, 'BLOOM_THRESHOLD');
 
     let sunraysFolder = gui.addFolder('Sunrays');
     sunraysFolder.add(config, 'SUNRAYS').name('enabled').onFinishChange(updateKeywords);
-    sunraysFolder.add(config, 'SUNRAYS_WEIGHT', 0.3, 1.0).name('weight');
+    addPctSlider(sunraysFolder, 'SUNRAYS_WEIGHT');
 
     let captureFolder = gui.addFolder('Capture');
     captureFolder.add({ fun: captureScreenshot }, 'fun').name('take screenshot');
 
     const stereoCtrl = gui.add(vfxBase, 'STEREO').name('stereo 3D');
-    const depthCtrl = gui.add(vfxBase, 'STEREO_DEPTH', 0, 1.0).name('depth');
+    const depthCtrl = addPctSlider(gui, 'STEREO_DEPTH');
     const viewCtrl = gui.add(vfxBase, 'STEREO_VIEW', { 'parallel': 'parallel', 'cross-eyed': 'cross' }).name('view');
     const divCtrl = gui.add(vfxBase, 'STEREO_DIVIDER').name('centre divider');
     function syncStereoUI () {
@@ -301,6 +379,7 @@ function restoreDefaults () {
     };
     apply(config, configDefaults);
     apply(vfxBase, vfxBaseDefaults);
+    apply(vfxPct, vfxPctDefaults);
     config.CURL = vfxBase.CURL;
     config.BLOOM_INTENSITY = vfxBase.BLOOM_INTENSITY;
 
@@ -311,7 +390,6 @@ function restoreDefaults () {
         Object.keys(g.__folders || {}).forEach(k => walk(g.__folders[k]));
     }
     walk(window.vfxGUI);
-    if (window.VFXSyncSplatRateUI) window.VFXSyncSplatRateUI();
     if (window.VFX && VFX.setSource) VFX.setSource(vfxBase.SOURCE);
     if (window.VFXSyncMicUI) window.VFXSyncMicUI();
     if (window.VFXSyncStereoUI) window.VFXSyncStereoUI();
@@ -1244,6 +1322,7 @@ multipleSplats(parseInt(Math.random() * 20) + 5);
 
 let lastUpdateTime = Date.now();
 let colorUpdateTimer = 0.0;
+var measureHook = null;
 update();
 
 function update () {
@@ -1257,7 +1336,52 @@ function update () {
     if (!config.PAUSED)
         step(dt);
     render(null);
+    if (measureHook) {
+        const cb = measureHook;
+        measureHook = null;
+        try { cb(takeMeasure()); } catch (e) { cb(null); }
+    }
     requestAnimationFrame(update);
+}
+
+function takeMeasure () {
+    const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const data = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    let sum = 0, cov = 0, sx = 0, sy = 0, sw = 0, left = 0, right = 0, ln = 0, rn = 0;
+    let minx = w, miny = h, maxx = 0, maxy = 0;
+    const midX = w / 2;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const i = (y * w + x) * 4;
+            const l = 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
+            sum += l;
+            if (x < midX) { left += l; ln++; } else { right += l; rn++; }
+            if (l > 8) {
+                cov++;
+                sx += x * l; sy += y * l; sw += l;
+                if (x < minx) minx = x;
+                if (x > maxx) maxx = x;
+                if (y < miny) miny = y;
+                if (y > maxy) maxy = y;
+            }
+        }
+    }
+    const n = w * h;
+    return {
+        mean: sum / Math.max(1, n),
+        coverage: cov / Math.max(1, n),
+        cx: sw ? sx / sw : w / 2,
+        cy: sw ? sy / sw : h / 2,
+        bboxW: cov ? (maxx - minx + 1) / w : 0,
+        bboxH: cov ? (maxy - miny + 1) / h : 0,
+        leftMean: left / Math.max(1, ln),
+        rightMean: right / Math.max(1, rn),
+        w, h
+    };
+}
+function requestMeasure () {
+    return new Promise(res => { measureHook = res; });
 }
 
 function calcDeltaTime () {
@@ -1516,7 +1640,7 @@ function multipleSplats (amount) {
         color.b *= 10.0;
         const x = Math.random();
         const y = Math.random();
-        const spd = Math.max(0.25, Math.min(2, vfxBase.SPEED == null ? 1 : vfxBase.SPEED));
+        const spd = Math.max(0, Math.min(2, vfxBase.SPEED == null ? 1 : vfxBase.SPEED));
         const dx = 1000 * (Math.random() - 0.5) * spd;
         const dy = 1000 * (Math.random() - 0.5) * spd;
         splat(x, y, dx, dy, color);
@@ -1747,5 +1871,11 @@ function randomSplats () {
     splatStack.push(parseInt(Math.random() * 20) + 5);
     randomSplats.count = (randomSplats.count || 0) + 1;
 }
-window.FLUID = { config, base: vfxBase, canvas, splat, HSVtoRGB, splatStack, multipleSplats, randomSplats };
+window.VFX_SLIDERS = VFX_SLIDERS;
+window.VFX_PCT = vfxPct;
+window.VFXApplyPct = applyPct;
+window.VFXSyncPctFromReal = syncPctFromReal;
+window.VFXPctToReal = (id, pct) => vfxPctToReal(VFX_SLIDERS[id], pct);
+window.VFXRealToPct = (id, real) => vfxRealToPct(VFX_SLIDERS[id], real);
+window.FLUID = { config, base: vfxBase, pct: vfxPct, sliders: VFX_SLIDERS, canvas, splat, HSVtoRGB, splatStack, multipleSplats, randomSplats, measure: requestMeasure };
 

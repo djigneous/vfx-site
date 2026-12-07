@@ -2,15 +2,15 @@
 /*
   tomGRIM // VFX audio-reactive layer.
   Web Audio AnalyserNode -> bands, drawn from the centre outward:
-    bass   (35-150 Hz)     onset + energy -> big vertical bursts (the +)
+    bass   (35-150 Hz)     onset + energy -> big horizontal bursts (the +)
     mids   (300-3 kHz)     vocals/mids    -> medium diagonal bursts to the corners (the X)
-    highs  (3.5-12 kHz)    energy         -> small horizontal bursts (the +)
+    highs  (3.5-12 kHz)    energy         -> small vertical bursts (the +)
     centroid + highs       -> color hue (COLOR_RAND adds per-splat hue/sat jitter)
     overall energy         -> vorticity (CURL) and bloom intensity (softened; SPEED scales motion)
-  A beat clock (PLL on the track BPM, phase-corrected from kicks) fires a vertical
-  bass burst and the beat-dot flash on every beat. Auto splats lock to that clock.
+  A beat clock (PLL on the track BPM, phase-corrected from kicks) fires a horizontal
+  bass burst on every beat. Highs are vertical; mids go to the corners (the X).
   MIC mode feeds the same analyser from getUserMedia (player paused); with no track
-  BPM, auto splats follow a detected tempo or kick-driven bursts.
+  BPM, the beat clock follows a detected tempo or kick-driven bursts.
   With no music playing there is a gentle ambient drift.
 */
 (function () {
@@ -29,6 +29,7 @@
         acc: { hi: 0, mid: 0, lo: 0, amb: 0 }, lastBeat: 0, beatPulse: 0,
         splatOrigin: null, lastSplatSlot: -1, suppressSplatSlot: true,
         bandSplats: { bass: 0, mid: 0, high: 0, auto: 0 },
+        axis: { bass: { x: 0, y: 0, n: 0 }, mid: { x: 0, y: 0, n: 0 }, high: { x: 0, y: 0, n: 0 } },
         clock: {
             origin: 0, lastSlot: -1, suppress: true, lastBeatAud: -9, pending: 0,
             flipHits: 0, goodHits: 0,
@@ -200,10 +201,15 @@
         const h = ((hue + (Math.random() - 0.5) * 2 * r) % 1 + 1) % 1;
         const sat = 1 - r * Math.random() * 0.55;
         const c = F.HSVtoRGB(h, sat, 1);
-        const spd = clamp(base.SPEED == null ? 1 : base.SPEED, 0.25, 2);
+        const spd = clamp(base.SPEED == null ? 1 : base.SPEED, 0, 2);
         F.splat(x, y, dx * spd, dy * spd, { r: c.r * val, g: c.g * val, b: c.b * val }, radius);
         S.splats++;
-        if (kind && S.bandSplats[kind] != null) S.bandSplats[kind]++;
+        if (kind && S.bandSplats[kind] != null) {
+            S.bandSplats[kind]++;
+            const ax = S.axis[kind];
+            if (ax) { ax.x += Math.abs(dx * spd); ax.y += Math.abs(dy * spd); ax.n++; }
+        }
+        if (S.hueStats) { const jh = ((h - hue) % 1 + 1.5) % 1 - 0.5; S.hueStats.n++; S.hueStats.sum += jh; S.hueStats.sum2 += jh * jh; }
     }
 
     // angle in UV space, plus a small organic jitter in radians
@@ -234,13 +240,15 @@
 
         const sense = base.SENSE;
         let kick = 0, sn = 0;
-        // lower thresholds + normalized bass so quiet tracks still trigger
-        const dB = S.nBass - S.avgBass;
-        if (dB > 0.032 / sense && S.nBass > 0.38 && S.nBass - S.prevBass > 0.02 && S.t - S.lastKick > 0.12)
-            kick = clamp(dB / 0.22, 0.3, 1);
-        const dS = snare - S.avgSnare;
-        if (dS > 0.05 / sense && snare > 0.16 && snare - S.prevSnare > 0.01 && S.t - S.lastSnare > 0.16)
-            sn = clamp(dS / 0.28, 0.25, 1);
+        // 0% beat sense ignores kicks; higher lowers the onset threshold
+        if (sense > 0) {
+            const dB = S.nBass - S.avgBass;
+            if (dB > 0.032 / sense && S.nBass > 0.38 && S.nBass - S.prevBass > 0.02 && S.t - S.lastKick > 0.12)
+                kick = clamp(dB / 0.22, 0.3, 1);
+            const dS = snare - S.avgSnare;
+            if (dS > 0.05 / sense && snare > 0.16 && snare - S.prevSnare > 0.01 && S.t - S.lastSnare > 0.16)
+                sn = clamp(dS / 0.28, 0.25, 1);
+        }
         S.avgBass += (S.nBass - S.avgBass) * Math.min(1, dt * 3.2); S.prevBass = S.nBass;
         S.avgSnare += (snare - S.avgSnare) * Math.min(1, dt * 3.2); S.prevSnare = snare;
         return { kick, sn };
@@ -284,14 +292,6 @@
         return bpm > 0 ? 60 / bpm : 0;
     }
 
-    function splatRateSteps() {
-        const r = Number(base.AUTO_SPLAT_RATE);
-        if (r === 0.25) return 1;
-        if (r === 0.5) return 2;
-        if (r === 2) return 8;
-        if (r === 4) return 16;
-        return 4;
-    }
 
     function correctClockFromKick(t, period, strength) {
         if (!period) return;
@@ -322,31 +322,23 @@
         }
     }
 
-    function flashBeatDot() {
-        const el = document.getElementById('beat-dot');
-        if (!el) return;
-        el.classList.remove('flash');
-        void el.offsetWidth;
-        el.classList.add('flash');
-    }
-
-    function fireVerticalBass(st, budget) {
+    function fireBassBurst(st, budget) {
         const react = base.REACT, bassR = base.BASS;
         if (bassR <= 0) return budget;
         const n = Math.min(3, 2 + Math.round(st * (0.4 + 0.5 * bassR)));
         S.hue += 0.03;
         for (let i = 0; i < n && budget > 0; i++, budget--) {
             const dir = (i % 2 === 0) ? 1 : -1;
-            const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.18);
-            const x = 0.5 + (Math.random() - 0.5) * 0.05;
-            const y = 0.5 + dir * (0.02 + Math.random() * 0.06);
+            const ang = jitter(dir > 0 ? 0 : Math.PI, 0.18);
+            const x = 0.5 + dir * (0.02 + Math.random() * 0.06);
+            const y = 0.5 + (Math.random() - 0.5) * 0.05;
             const f = (2880 + 7440 * st) * (0.65 + 0.4 * react) * bassR;
             emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.32 + st * 0.6, (F.config ? F.config.SPLAT_RADIUS : cfg.SPLAT_RADIUS) * (1.35 + st * 1.25) * (0.75 + 0.25 * bassR), 'bass');
         }
         return budget;
     }
 
-    // Process kick onsets for tempo/PLL, then tick the beat clock (visual + auto splats).
+    // Process kick onsets for tempo/PLL, then tick the beat clock (horizontal bass bursts).
     // Returns remaining splat budget and any off-grid kick that should still burst.
     function runBeatClock(on, budget) {
         const period = clockPeriod();
@@ -356,11 +348,6 @@
             if (on.kick > 0) {
                 noteKickTempo();
                 on.clockKick = on.kick;
-                if (base.AUTO_SPLATS && F.randomSplats) {
-                    S.kickBurst = (S.kickBurst || 0) + 1;
-                    const n = splatRateSteps();
-                    if (S.kickBurst % n === 0) { F.randomSplats(); S.bandSplats.auto++; }
-                }
             }
             return budget;
         }
@@ -403,13 +390,8 @@
             S.clock.pending = 0;
             S.beatPulse = st;
             S.lastKick = S.t;
-            budget = fireVerticalBass(st, budget);
-            flashBeatDot();
+            budget = fireBassBurst(st, budget);
             S.clock.stats.visuals++;
-            if (base.AUTO_SPLATS && F.randomSplats && (slot % splatRateSteps() === 0)) {
-                F.randomSplats();
-                S.bandSplats.auto++;
-            }
         }
         return budget;
     }
@@ -444,8 +426,9 @@
             const g = clamp(0.14 / Math.max(S.rollRms, 0.003), 0.3, 8);
             S.micGainNode.gain.setTargetAtTime(g, S.ctx.currentTime, fast ? 0.05 : 0.18);
             base.MIC_GAIN = Math.round(g * 100) / 100;
+            if (window.VFXSyncPctFromReal) window.VFXSyncPctFromReal('MIC_GAIN', base.MIC_GAIN);
         } else {
-            S.micGainNode.gain.setTargetAtTime(clamp(base.MIC_GAIN, 0, 4), S.ctx.currentTime, 0.05);
+            S.micGainNode.gain.setTargetAtTime(clamp(base.MIC_GAIN, 0, 8), S.ctx.currentTime, 0.05);
         }
     }
 
@@ -467,13 +450,12 @@
         }
         const amb = live ? 0.08 : 1;
 
-        const e = live ? S.eNorm : 0.15;
-        const spd = clamp(base.SPEED == null ? 1 : base.SPEED, 0.25, 2);
-        // softened energy->vorticity: less swirl climb on loud passages; SPEED scales the coupling
-        const curlT = base.CURL * (0.5 + (e - 0.3) * 0.75 * react * spd + 0.22 * react * e * spd);
-        const bloomT = base.BLOOM_INTENSITY * (0.75 + e * 0.65 * react);
-        cfg.CURL += (curlT - cfg.CURL) * Math.min(1, dt * 6);
-        cfg.BLOOM_INTENSITY += (bloomT - cfg.BLOOM_INTENSITY) * Math.min(1, dt * 8);
+        const e = live ? S.eNorm : 0.3;
+        // Modulate around the user's base. react=0 keeps curl/bloom exactly on the slider.
+        const curlT = base.CURL * (1 + (e - 0.3) * 0.75 * react);
+        const bloomT = base.BLOOM_INTENSITY * (1 + (e - 0.3) * 0.65 * react);
+        cfg.CURL += (clamp(curlT, 0, 80) - cfg.CURL) * Math.min(1, dt * 6);
+        cfg.BLOOM_INTENSITY += (clamp(bloomT, 0, 4) - cfg.BLOOM_INTENSITY) * Math.min(1, dt * 8);
 
         const hueT = 0.52 + S.centroid * 0.95 + S.nHigh * 0.2 + S.t * 0.01;
         let dh = ((hueT - S.hue) % 1 + 1.5) % 1 - 0.5;
@@ -483,20 +465,20 @@
         const bassR = base.BASS, midR = base.MID, highR = base.HIGH;
         const nB = S.nBass, nM = S.nMid, nH = S.nHigh;
 
-        // Beat clock: guaranteed vertical + burst on every beat; merge kicks within 60ms
+        // Beat clock: guaranteed horizontal + burst on every beat; merge kicks within 60ms
         if (live) budget = runBeatClock(on, budget);
         if (on.clockKick > 0) {
             S.lastKick = S.t; S.onsets++; S.beatPulse = on.clockKick;
-            budget = fireVerticalBass(on.clockKick, budget);
+            budget = fireBassBurst(on.clockKick, budget);
         }
         if (live && bassR > 0) {
-            S.acc.lo += Math.pow(nB, 1.35) * dt * 5 * react * bassR * spd;
+            S.acc.lo += Math.pow(nB, 1.35) * dt * 5 * react * bassR;
             while (S.acc.lo >= 1 && budget > 0) {
                 S.acc.lo -= 1; budget--;
                 const dir = Math.random() < 0.5 ? 1 : -1;
-                const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.2);
+                const ang = jitter(dir > 0 ? 0 : Math.PI, 0.2);
                 const f = (1320 + 2880 * nB) * bassR;
-                emit(0.5 + (Math.random() - 0.5) * 0.04, 0.5 + dir * 0.03, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.2 + nB * 0.3, cfg.SPLAT_RADIUS * (0.9 + nB * 0.5), 'bass');
+                emit(0.5 + dir * 0.03, 0.5 + (Math.random() - 0.5) * 0.04, Math.cos(ang) * f, Math.sin(ang) * f, S.hue, 0.2 + nB * 0.3, cfg.SPLAT_RADIUS * (0.9 + nB * 0.5), 'bass');
             }
             S.acc.lo = Math.min(S.acc.lo, 2);
         }
@@ -505,7 +487,7 @@
 
         if (live) {
             // MIDS / VOCALS: diagonal outward to the four corners — the X, medium
-            S.acc.mid += Math.pow(nM, 1.15) * dt * 14 * react * midR * spd;
+            S.acc.mid += Math.pow(nM, 1.15) * dt * 14 * react * midR;
             while (S.acc.mid >= 1 && budget > 0) {
                 S.acc.mid -= 1; budget--;
                 const corners = [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4];
@@ -516,14 +498,14 @@
             }
             S.acc.mid = Math.min(S.acc.mid, 3);
 
-            // HIGHS: small horizontal outward bursts (left / right) — the +
-            S.acc.hi += Math.pow(nH, 1.05) * dt * 22 * react * highR * spd;
+            // HIGHS: small vertical outward bursts (up / down) — the +
+            S.acc.hi += Math.pow(nH, 1.05) * dt * 22 * react * highR;
             while (S.acc.hi >= 1 && budget > 0) {
                 S.acc.hi -= 1; budget--;
                 const dir = Math.random() < 0.5 ? 1 : -1;
-                const ang = jitter(dir > 0 ? 0 : Math.PI, 0.2);
-                const x = 0.5 + dir * (0.02 + Math.random() * 0.07);
-                const y = 0.5 + (Math.random() - 0.5) * 0.05;
+                const ang = jitter(dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0.2);
+                const x = 0.5 + (Math.random() - 0.5) * 0.05;
+                const y = 0.5 + dir * (0.02 + Math.random() * 0.07);
                 const f = (336 + 840 * nH) * highR;
                 emit(x, y, Math.cos(ang) * f, Math.sin(ang) * f, S.hue + 0.3 + Math.random() * 0.08, 0.12 + nH * 0.3, cfg.SPLAT_RADIUS * 0.14, 'high');
             }
@@ -531,8 +513,8 @@
         }
 
         // ambient drift (strong with no music, a whisper during music so the +/X stays clear)
-        S.acc.amb += dt * 0.85 * amb;
-        if (S.acc.amb >= 1 && budget > 0) {
+        if (!S.holdAmbient) S.acc.amb += dt * 0.85 * amb;
+        if (!S.holdAmbient && S.acc.amb >= 1 && budget > 0) {
             S.acc.amb -= 1;
             const ph = S.t * 0.2;
             emit(0.5 + 0.38 * Math.cos(ph), 0.5 + 0.3 * Math.sin(ph * 1.7), -Math.sin(ph) * 450, Math.cos(ph * 1.7) * 450, S.hue + Math.random() * 0.15, 0.12 + Math.random() * 0.12, cfg.SPLAT_RADIUS * 0.9);

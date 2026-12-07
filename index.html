@@ -56,7 +56,6 @@
   <div id="list" role="list" aria-label="Track list"></div>
 </section>
 <button id="tab" class="edge-tab left" aria-label="Show player" title="Show player (H)"><span>&#9835; PLAYER</span></button>
-<div id="beat-dot" aria-hidden="true"></div>
 <button id="mic-tab" class="edge-tab left" type="button" aria-pressed="false" title="Microphone input" aria-label="Microphone input"><span>&#x25C9; MIC</span></button>
 <div id="vu" aria-hidden="true"><div id="vu-fill"></div><div id="vu-peak"></div></div>
 <div id="mic-msg" role="status"></div>
@@ -77,29 +76,30 @@
     <h2 class="wt"><span>HELP</span></h2>
     <button id="help-x" class="hide" type="button" aria-label="Close help" title="Close (Esc)">[X]</button>
     <div class="hbody">
+      <p>Every slider is 0–100%.</p>
       <p><b>quality</b> — how sharp the smoke looks. Turn it down if the page is slow.</p>
       <p><b>sim resolution</b> — how detailed the fluid motion is.</p>
-      <p><b>density diffusion</b> — how quickly the smoke fades.</p>
-      <p><b>velocity diffusion</b> — how quickly motion dies out.</p>
+      <p><b>density decay</b> — how quickly the smoke fades. 100% fades fastest.</p>
+      <p><b>velocity decay</b> — how quickly motion dies out. 100% settles fastest.</p>
       <p><b>pressure</b> — how dense and incompressible the fluid feels.</p>
-      <p><b>vorticity</b> — how swirly the smoke is. Music also pushes this.</p>
-      <p><b>splat radius</b> — size of each burst. Music bursts scale from this.</p>
+      <p><b>vorticity</b> — how swirly the smoke is. Music eases this around your setting.</p>
+      <p><b>splat size</b> — size of each burst. Music bursts scale from this.</p>
       <p><b>shading</b> — lighting on the smoke.</p>
       <p><b>paused</b> — freeze the simulation (P).</p>
-      <p><b>bass response</b> — strength of the low-end, vertical bursts (the +).</p>
-      <p><b>mid response</b> — strength of mid/vocal bursts toward the corners (the X).</p>
-      <p><b>high response</b> — strength of the high-end, horizontal bursts (the +).</p>
+      <p><b>bass</b> — strength of the low-end, horizontal bursts (the +).</p>
+      <p><b>mid</b> — strength of mid/vocal bursts toward the corners (the X).</p>
+      <p><b>high</b> — strength of the high-end, vertical bursts (the +).</p>
       <p><b>reactivity</b> — how much the music drives the smoke overall.</p>
-      <p><b>speed</b> — overall motion multiplier. 1 is the default calmer level; raise it for faster smoke, lower it to settle down.</p>
-      <p><b>beat sensitivity</b> — how easily a kick is detected.</p>
-      <p><b>color randomness</b> — 0 follows the music colors; higher is more random per burst.</p>
-      <p><b>auto splats</b> — on/off. When on, a random burst fires on the beat clock. In MIC mode it follows a detected tempo, or the kicks if tempo is still settling.</p>
-      <p><b>splat rate</b> — 1/4 note, 1/2 bar, 1 bar, 2 bars, or 4 bars (4/4, from the track BPM, locked to the beat clock). Only used while auto splats is on. Default is 1 bar.</p>
-      <p><b>The beat dot</b> — the small circle just above the PLAYER tab flashes cyan then white on every beat, even when a kick is not detected.</p>
+      <p><b>speed</b> — how hard each burst pushes the smoke, applied after the music is read. It does not change the bass / mid / high balance, reactivity, or beat sense. 0% is still; 100% is the strongest push.</p>
+      <p><b>beat sense</b> — how easily a kick is heard. 0% ignores kicks.</p>
+      <p><b>color rand</b> — 0% follows the music colors; 100% is fully random per burst.</p>
       <p><b>source</b> — PLAYER uses the track; MIC listens to a microphone and pauses the player. Same bands, kicks, and + / X patterns.</p>
       <p><b>mic gain</b> — input level when auto calibrate is off.</p>
       <p><b>auto calibrate</b> — on by default. Rides the mic level for the first few seconds, then keeps a steady range. Uncheck to set gain by hand.</p>
       <p><b>MIC tab</b> — switch to the microphone. A small VU meter shows the level while MIC is on. The mic needs a secure context; on plain http you will see "mic needs https".</p>
+      <p><b>intensity</b> (Bloom) — how strong the glow is. Music eases this around your setting.</p>
+      <p><b>threshold</b> (Bloom) — how bright a pixel must be before it blooms. 100% is only the brightest.</p>
+      <p><b>weight</b> (Sunrays) — how strong the rays are. 100% is the strongest.</p>
       <p><b>Restore defaults</b> — put every setting back to the start values.</p>
       <p><b>The + circle</b> — tap the small circle on the right for a random burst, same as the R key.</p>
       <p><b>HOME tab</b> — return to thomasgrim.com.</p>
