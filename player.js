@@ -1,0 +1,197 @@
+'use strict';
+// tomGRIM // VFX: small media player. Tracklist + audio are read from thomasgrim.com (same hosting as the main
+// site, CORS: * so the AnalyserNode works). Falls back to a bundled copy of tracks.json if the fetch fails.
+(function () {
+    const SITE = (new URLSearchParams(location.search).get('base') || 'https://thomasgrim.com/').replace(/\/?$/, '/');
+    const $ = id => document.getElementById(id);
+    const aud = $('aud'), listEl = $('list');
+    const body = document.body;
+    let tracks = [], albums = [], cur = -1, started = false, seeking = false;
+
+    const fmt = s => { if (!isFinite(s)) return '0:00'; s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+    const slug = t => t.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+    async function load() {
+        let data;
+        try {
+            const r = await fetch(SITE + 'tracks.json', { cache: 'no-cache' });
+            if (!r.ok) throw 0;
+            data = await r.json();
+        } catch (e) {
+            data = await (await fetch('tracks.fallback.json')).json();
+        }
+        data.albums.forEach(a => a.tracks.forEach(t => {
+            tracks.push({ title: t.title, url: SITE + t.file, bpm: t.bpm, album: a.title, cover: SITE + a.cover, aliases: t.aliases || [], slug: slug(t), gid: a.id });
+        }));
+        albums = data.albums.map(a => ({ id: a.id, title: a.title, type: a.type, n: a.tracks.length }));
+        build();
+        // deep link: ?t=passing-high (also matches old names like ninety-six-something)
+        const q = new URLSearchParams(location.search).get('t');
+        let i = q ? tracks.findIndex(t => t.slug === q || t.aliases.includes(q)) : -1;
+        select(i >= 0 ? i : 0, false);
+    }
+
+    function build() {
+        listEl.innerHTML = '';
+        let idx = 0;
+        const frag = document.createDocumentFragment();
+        albums.forEach(a => {
+            const g = document.createElement('div');
+            g.className = 'grp' + (a.type === 'loops' ? ' shut' : '');
+            g.dataset.gid = a.id;
+            const h = document.createElement('div');
+            h.className = 'ah';
+            h.innerHTML = '';
+            h.append(document.createTextNode('== ' + a.title + ' '), Object.assign(document.createElement('small'), { textContent: '(' + a.n + ')' }));
+            h.addEventListener('click', () => g.classList.toggle('shut'));
+            g.appendChild(h);
+            for (let k = 0; k < a.n; k++, idx++) {
+                const t = tracks[idx], i = idx;
+                const r = document.createElement('div');
+                r.className = 'tr'; r.tabIndex = 0; r.setAttribute('role', 'listitem'); r.dataset.i = i;
+                r.innerHTML = '<span class="n"></span><span class="t"></span><span class="b"></span>';
+                r.children[0].textContent = String(k + 1).padStart(2, '0');
+                r.children[1].textContent = t.title;
+                r.children[2].textContent = t.bpm ? t.bpm + ' bpm' : '';
+                r.addEventListener('click', () => { select(i, true); });
+                r.addEventListener('keydown', e => { if (e.key === 'Enter') select(i, true); });
+                g.appendChild(r);
+            }
+            frag.appendChild(g);
+        });
+        listEl.appendChild(frag);
+        $('cnt').textContent = tracks.length + ' tracks';
+    }
+
+    function select(i, play) {
+        if (!tracks.length) return;
+        cur = (i + tracks.length) % tracks.length;
+        const t = tracks[cur];
+        aud.src = t.url;
+        $('ttl').textContent = t.title;
+        $('alb').textContent = t.album + (t.bpm ? '  ' + t.bpm + ' bpm' : '');
+        $('cover').src = t.cover;
+        $('seek').value = 0; $('tcur').textContent = '0:00'; $('tdur').textContent = '0:00';
+        VFX.bpm = t.bpm || 120; VFX.fallback = false; VFX.flatT = 0;
+        listEl.querySelectorAll('.tr.on').forEach(e => e.classList.remove('on'));
+        const row = listEl.querySelector('.tr[data-i="' + cur + '"]');
+        if (row) {
+            row.classList.add('on');
+            row.parentElement.classList.remove('shut');
+            const lr = listEl.getBoundingClientRect(), rr = row.getBoundingClientRect();
+            if (rr.top < lr.top + 28 || rr.bottom > lr.bottom) listEl.scrollTop += rr.top - lr.top - lr.height / 3;
+        }
+        if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: 'tomGRIM', album: t.album, artwork: [{ src: t.cover }] });
+        }
+        if (play) start().then(() => aud.play().catch(err => console.warn('play blocked', err)));
+        if (started && !play) toast(t.title);
+    }
+
+    function start() {
+        started = true;
+        return VFX.init(aud);
+    }
+
+    function toggle() {
+        if (!started || aud.paused) { start().then(() => aud.play().catch(() => {})); } else aud.pause();
+    }
+
+    let toastT;
+    function toast(msg) {
+        const el = $('toast'); el.textContent = '> ' + msg; el.classList.add('show');
+        clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    aud.addEventListener('play', () => { VFX.playing = true; $('play').textContent = '||'; });
+    aud.addEventListener('pause', () => { VFX.playing = false; $('play').textContent = '>'; });
+    aud.addEventListener('ended', () => { select(cur + 1, true); });
+    aud.addEventListener('error', () => { if (!aud.src) return; toast('cannot load: ' + (tracks[cur] || {}).title + ', skipping'); setTimeout(() => select(cur + 1, true), 1200); });
+    aud.addEventListener('loadedmetadata', () => { $('tdur').textContent = fmt(aud.duration); });
+    aud.addEventListener('timeupdate', () => {
+        $('tcur').textContent = fmt(aud.currentTime);
+        if (!seeking && aud.duration) $('seek').value = Math.round(aud.currentTime / aud.duration * 1000);
+    });
+    aud.addEventListener('playing', () => { if (tracks[cur]) { document.title = tracks[cur].title + ' // tomGRIM VFX'; toast(tracks[cur].title); } });
+
+    $('play').addEventListener('click', toggle);
+    $('prev').addEventListener('click', () => { if (aud.currentTime > 3) aud.currentTime = 0; else select(cur - 1, started); });
+    $('next').addEventListener('click', () => select(cur + 1, started));
+    const sk = $('seek');
+    sk.addEventListener('input', () => { seeking = true; if (aud.duration) $('tcur').textContent = fmt(sk.value / 1000 * aud.duration); });
+    sk.addEventListener('change', () => { if (aud.duration) aud.currentTime = sk.value / 1000 * aud.duration; seeking = false; });
+    $('vol').addEventListener('input', e => { aud.volume = e.target.value / 100; });
+    aud.volume = 0.85;
+
+    // collapse / expand
+    function showPlayer(v) { body.classList.toggle('pl-hidden', !v); }
+    $('pl-hide').addEventListener('click', () => showPlayer(false));
+    $('tab').addEventListener('click', () => showPlayer(true));
+    if (matchMedia('(max-width:600px)').matches) showPlayer(false);
+
+    // options panel (dat.GUI, restyled)
+    function opts(v) {
+        body.classList.toggle('opts', v);
+        $('btn-opts').setAttribute('aria-pressed', v);
+        if (v && window.vfxGUI) window.vfxGUI.open();
+    }
+    $('btn-opts').addEventListener('click', () => opts(!body.classList.contains('opts')));
+
+    // full screen (Fullscreen API; iOS iPhone has none, so fall back to an immersive mode that hides the UI)
+    const root = document.documentElement;
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    function fsSync() {
+        const on = !!fsEl();
+        body.classList.toggle('fs', on);
+        if (on) hintExit();
+    }
+    function hintExit() { const x = $('fsx'); x.classList.add('show'); clearTimeout(hintExit.t); hintExit.t = setTimeout(() => x.classList.remove('show'), 3000); }
+    function enterFS() {
+        const req = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (req) { try { const p = req.call(root, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => immersive(true)); } catch (e) { immersive(true); } }
+        else immersive(true);
+    }
+    function exitFS() {
+        if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        immersive(false);
+    }
+    function immersive(v) { body.classList.toggle('immersive', v); if (v) hintExit(); }
+    function toggleFS() { (fsEl() || body.classList.contains('immersive')) ? exitFS() : enterFS(); }
+    document.addEventListener('fullscreenchange', fsSync);
+    document.addEventListener('webkitfullscreenchange', fsSync);
+    $('btn-fs').addEventListener('click', toggleFS);
+    $('fsx-btn').addEventListener('click', exitFS);
+    // tapping the smoke while in fullscreen briefly re-shows the exit button
+    $('fx').addEventListener('pointerdown', () => { if (body.classList.contains('fs') || body.classList.contains('immersive')) hintExit(); });
+
+    // gate
+    function go(music) {
+        $('gate').classList.add('gone');
+        if (music) { start().then(() => aud.play().catch(err => { console.warn(err); toast('tap play to start'); })); }
+    }
+    $('go').addEventListener('click', () => go(true));
+    $('go-silent').addEventListener('click', () => go(false));
+
+    // keyboard
+    window.addEventListener('keydown', e => {
+        if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && e.code !== 'Space') return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const g = !$('gate').classList.contains('gone');
+        if (g && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); go(true); return; }
+        switch (e.code) {
+            case 'Space': e.preventDefault(); toggle(); break;
+            case 'KeyN': case 'ArrowRight': if (e.target.tagName !== 'INPUT') select(cur + 1, started); break;
+            case 'KeyB': case 'ArrowLeft': if (e.target.tagName !== 'INPUT') select(cur - 1, started); break;
+            case 'KeyF': toggleFS(); break;
+            case 'KeyH': showPlayer(body.classList.contains('pl-hidden')); break;
+            case 'KeyO': opts(!body.classList.contains('opts')); break;
+        }
+    });
+
+    // keep the page from scrolling/zooming while touching the smoke
+    ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+    $('fx').addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+    window.VFXPlayer = { select, toggle, get tracks() { return tracks; }, get cur() { return cur; } };
+    load().catch(e => { $('ttl').textContent = 'tracklist unavailable'; console.error(e); });
+})();

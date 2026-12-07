@@ -1,0 +1,1180 @@
+{
+  "artist": "tomGRIM",
+  "albums": [
+    {
+      "id": "ember-hours",
+      "title": "Ember Hours",
+      "type": "album",
+      "year": 2026,
+      "blurb": "The debut tomGRIM album: slow-burning tracks, new cuts and Walking Green remixes.",
+      "cover": "assets/covers/ember-hours.jpg",
+      "tracks": [
+        {
+          "title": "Redline",
+          "file": "assets/audio/ember-hours/01-redline.mp3",
+          "duration_sec": 219.0,
+          "bpm": 161,
+          "original": "01M5Q186FXKM9DCGF3EJ4T0R6Q.wav"
+        },
+        {
+          "title": "Graveyard Over the Fire",
+          "file": "assets/audio/ember-hours/02-graveyard-over-the-fire.mp3",
+          "duration_sec": 226.0,
+          "bpm": 123,
+          "original": "assets/track1.mp3"
+        },
+        {
+          "title": "Kickflip My Heart",
+          "file": "assets/audio/ember-hours/03-kickflip-my-heart.mp3",
+          "duration_sec": 140.0,
+          "bpm": 129,
+          "original": "assets/track2.mp3"
+        },
+        {
+          "title": "Jack'd",
+          "file": "assets/audio/ember-hours/04-jackd.mp3",
+          "duration_sec": 153.7,
+          "bpm": 129,
+          "original": "01M5Q17WZ6CYJWNE7R1BE5CRMZ.mp3",
+          "aliases": [
+            "let-me-be-your-problem"
+          ]
+        },
+        {
+          "title": "Do It Again",
+          "file": "assets/audio/ember-hours/05-do-it-again.mp3",
+          "duration_sec": 171.1,
+          "bpm": 136,
+          "original": "01M5Q171YDBSBYN4TN73FE6YR1.wav"
+        },
+        {
+          "title": "No Good (Up in the)",
+          "file": "assets/audio/ember-hours/06-no-good-up-in-the.mp3",
+          "duration_sec": 130.7,
+          "bpm": 129,
+          "original": "01M5Q17SPD256RZYXARAZN12QW.mp3"
+        },
+        {
+          "title": "Glass Hours",
+          "file": "assets/audio/ember-hours/08-glass-hours.mp3",
+          "duration_sec": 167.3,
+          "bpm": 129,
+          "original": "01M5Q946T0M782ZN4M72DC4GZE.wav"
+        },
+        {
+          "title": "Walking Green (chan.32 Remix)",
+          "file": "assets/audio/ember-hours/09-walking-green-chan-32-remix.mp3",
+          "duration_sec": 221.1,
+          "bpm": 124,
+          "original": "01M5Q19G4KBPFK65P2ZGSERGKF.mp3"
+        },
+        {
+          "title": "Walking Green (pinkF Remix)",
+          "file": "assets/audio/ember-hours/10-walking-green-pinkf-remix.mp3",
+          "duration_sec": 245.3,
+          "bpm": 129,
+          "original": "01M5Q19M8QTJPQ9S4TP5AGV3TF.mp3"
+        }
+      ]
+    },
+    {
+      "id": "night-signals",
+      "title": "Night Signals",
+      "type": "album",
+      "year": 2025,
+      "blurb": "Breakbeat, electro and late-night downtempo transmissions from the Lehigh Valley.",
+      "cover": "assets/covers/night-signals.jpg",
+      "tracks": [
+        {
+          "title": "Menace",
+          "file": "assets/audio/night-signals/01-menace.mp3",
+          "duration_sec": 177.3,
+          "bpm": 152,
+          "original": "tomGRIM-menace.mp3",
+          "spotify": "2l1uxxqTTPrz1lerQxuOr3"
+        },
+        {
+          "title": "Animal Instinct",
+          "file": "assets/audio/night-signals/02-animal-instinct.mp3",
+          "duration_sec": 248.1,
+          "bpm": 123,
+          "original": "ANIMALS4.mp3"
+        },
+        {
+          "title": "On The Run",
+          "file": "assets/audio/night-signals/03-on-the-run.mp3",
+          "duration_sec": 153.0,
+          "bpm": 129,
+          "original": "IG3-NO TITLE.wav",
+          "aliases": [
+            "unnamed-frequency"
+          ]
+        },
+        {
+          "title": "Passing High",
+          "file": "assets/audio/night-signals/04-passing-high.mp3",
+          "duration_sec": 205.6,
+          "bpm": 96,
+          "original": "96sOMETHING.Mp3 (Drive: 96SOMETHING.mp3)",
+          "aliases": [
+            "ninety-six-something"
+          ],
+          "spotify": "01TrhdRdrcPC6X7muiBxoO"
+        },
+        {
+          "title": "Uplift",
+          "file": "assets/audio/night-signals/05-uplift.mp3",
+          "duration_sec": 243.3,
+          "bpm": 99,
+          "original": "upliftingisharrange.mp3"
+        },
+        {
+          "title": "Eyes On You",
+          "file": "assets/audio/night-signals/06-eyes-on-you.mp3",
+          "duration_sec": 240.0,
+          "bpm": 112,
+          "year": 2026,
+          "original": "ig3-eyes-on-you-006-ARGMT.mp3"
+        },
+        {
+          "title": "Pixelated",
+          "file": "assets/audio/night-signals/07-pixelated.mp3",
+          "duration_sec": 107.5,
+          "bpm": 126,
+          "year": 2025,
+          "original": "2025-1-2-believeit.wav"
+        },
+        {
+          "title": "Disappear",
+          "file": "assets/audio/night-signals/08-disappear.mp3",
+          "duration_sec": 300.5,
+          "bpm": 129,
+          "year": 2023,
+          "original": "loveyou3.wav",
+          "aliases": [
+            "low-light"
+          ]
+        },
+        {
+          "title": "Alive",
+          "file": "assets/audio/night-signals/09-alive.mp3",
+          "duration_sec": 137.7,
+          "bpm": 117,
+          "year": 2023,
+          "original": "Alive (new version, attachment 01M6MPBXEYJTQXPQW932FZS8D2.mp3)"
+        },
+        {
+          "title": "Back Then",
+          "file": "assets/audio/night-signals/10-back-then.mp3",
+          "duration_sec": 172.5,
+          "bpm": 136,
+          "year": 2024,
+          "original": "real love-arrange3.wav"
+        },
+        {
+          "title": "Pulling Me Down",
+          "file": "assets/audio/night-signals/11-pulling-me-down.mp3",
+          "duration_sec": 150.3,
+          "bpm": 104,
+          "year": 2026,
+          "original": "mobyroll3-arngmnt1.mp3"
+        }
+      ]
+    },
+    {
+      "id": "elements",
+      "title": "ELEMENTS",
+      "type": "album",
+      "year": 2009,
+      "blurb": "ign3ous-era cuts from 2004–2009, the original elements before 2023's Elements II.",
+      "cover": "assets/covers/elements.jpg",
+      "tracks": [
+        {
+          "title": "Walking Green",
+          "file": "assets/audio/elements/01-walking-green.mp3",
+          "duration_sec": 403.5,
+          "bpm": 123,
+          "original": "ign3ous_-_walking_green.mp3",
+          "spotify": "66wyJx9Dqlq5NfzAZCXq9c"
+        },
+        {
+          "title": "Kids at Play",
+          "file": "assets/audio/elements/02-kids-at-play.mp3",
+          "duration_sec": 270.1,
+          "bpm": 129,
+          "original": "ign3ous - kids at play.mp3",
+          "spotify": "7rXHXZ4LI4fWOQPomCwGJo"
+        },
+        {
+          "title": "Robots",
+          "file": "assets/audio/elements/03-robots.mp3",
+          "duration_sec": 484.4,
+          "bpm": 129,
+          "original": "ign3ous - robots.mp3",
+          "spotify": "3VYvPJlTu2wlJkW3P3AJhK"
+        },
+        {
+          "title": "No Good",
+          "file": "assets/audio/elements/04-no-good.mp3",
+          "duration_sec": 361.9,
+          "bpm": 136,
+          "original": "igneous_-_no_good70799.mp3",
+          "spotify": "3HvQReul7vV1g20qzNQT5C"
+        },
+        {
+          "title": "February Static",
+          "file": "assets/audio/elements/05-february-static.mp3",
+          "duration_sec": 359.1,
+          "bpm": 123,
+          "original": "ign3ous_-_febnew.mp3"
+        },
+        {
+          "title": "Radio Flows",
+          "file": "assets/audio/elements/06-radio-flows.mp3",
+          "duration_sec": 204.1,
+          "bpm": 129,
+          "original": "Copy of 102912render.mp3",
+          "spotify": "1Zjpmc6EpfxQrlUKBVFumH"
+        },
+        {
+          "title": "Slow Burn",
+          "file": "assets/audio/elements/07-slow-burn.mp3",
+          "duration_sec": 242.3,
+          "bpm": 108,
+          "year": 2006,
+          "original": "untitled 2006 WAV (attachment 01M6MP22JZR2WYJKAC3JRP7QYM.wav), -0.7 dB gain only"
+        },
+        {
+          "title": "String Theory",
+          "file": "assets/audio/elements/08-string-theory.mp3",
+          "duration_sec": 170.0,
+          "bpm": 96,
+          "year": 2006,
+          "original": "96stringz (2006 WAV, attachment 01M6MP627FRQD900088WHQV9Z0.wav), 96k->48k, -1.4 dB gain only"
+        },
+        {
+          "title": "Cut Edge",
+          "file": "assets/audio/elements/09-cut-edge.mp3",
+          "duration_sec": 432.0,
+          "bpm": 120,
+          "original": "ign3ous - cut edge.mp3 (Google Drive, modified 2016-04-07; no embedded year, 2006 per Tom), -1.2 dB gain only",
+          "year": 2006
+        },
+        {
+          "title": "Think About It",
+          "file": "assets/audio/elements/10-think-about-it.mp3",
+          "duration_sec": 336.4,
+          "bpm": 127,
+          "year": 2004,
+          "original": "ign3ous - think about it.wav (Google Drive; no embedded year, 2004 per Tom), -1.3 dB gain only"
+        },
+        {
+          "title": "4",
+          "file": "assets/audio/elements/11-four.mp3",
+          "duration_sec": 388.6,
+          "bpm": 126,
+          "year": 2004,
+          "original": "igneous_-_fou 70799r.mp3 (Google Drive; no embedded year, 2004 per Tom), -1.6 dB gain only",
+          "aliases": [
+            "four"
+          ]
+        },
+        {
+          "title": "Angles",
+          "file": "assets/audio/elements/12-angles.mp3",
+          "duration_sec": 362.9,
+          "bpm": 127,
+          "year": 2005,
+          "original": "ign3ous - angles.mp3 (Google Drive; no embedded year, 2005 per Tom; BPM 127 from artist tag), -0.8 dB gain only"
+        },
+        {
+          "title": "Face",
+          "file": "assets/audio/elements/13-face.mp3",
+          "duration_sec": 437.5,
+          "bpm": 134,
+          "year": 2006,
+          "original": "ign3ous - face.mp3 (Google Drive; embedded date 2006, 2006 per Tom; BPM 134 from artist tag), -0.9 dB gain only"
+        },
+        {
+          "title": "hmph.",
+          "file": "assets/audio/elements/14-hmph.mp3",
+          "duration_sec": 162.0,
+          "bpm": 123,
+          "year": 2005,
+          "original": "ign3ous-hmph.mp3 (Google Drive; embedded date '3014', artwork XMP 2008-12-20, Drive 2016 — none in range, 2005 by default; BPM 123 from artist tag), -1.1 dB gain only",
+          "aliases": [
+            "hmph"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phosphor-cache",
+      "title": "Phosphor Cache",
+      "type": "loops",
+      "year": 2026,
+      "blurb": "A loop pack cut from the tomGRIM vault. Bar-snapped seamless loops for listening on repeat.",
+      "cover": "assets/covers/phosphor-cache.jpg",
+      "tracks": [
+        {
+          "title": "A Stranger's Thing 1",
+          "file": "assets/audio/loops/a-stranger-s-thing-1.mp3",
+          "duration_sec": 38.78,
+          "bpm": 99,
+          "original": "tomGRIM-a-strangers-thing.mp3"
+        },
+        {
+          "title": "A Stranger's Thing 2",
+          "file": "assets/audio/loops/a-stranger-s-thing-2.mp3",
+          "duration_sec": 39.1,
+          "bpm": 99,
+          "original": "tomGRIM-a-strangers-thing.mp3"
+        },
+        {
+          "title": "A Stranger's Thing 3",
+          "file": "assets/audio/loops/a-stranger-s-thing-3.mp3",
+          "duration_sec": 38.8,
+          "bpm": 99,
+          "original": "tomGRIM-a-strangers-thing.mp3"
+        },
+        {
+          "title": "Aim High at Me 1",
+          "file": "assets/audio/loops/aim-high-at-me-1.mp3",
+          "duration_sec": 33.97,
+          "bpm": 112,
+          "original": "tomGRIM-aim-high-at-me.mp3"
+        },
+        {
+          "title": "Aim High at Me 2",
+          "file": "assets/audio/loops/aim-high-at-me-2.mp3",
+          "duration_sec": 33.99,
+          "bpm": 112,
+          "original": "tomGRIM-aim-high-at-me.mp3"
+        },
+        {
+          "title": "Aim High at Me 3",
+          "file": "assets/audio/loops/aim-high-at-me-3.mp3",
+          "duration_sec": 33.99,
+          "bpm": 112,
+          "original": "tomGRIM-aim-high-at-me.mp3"
+        },
+        {
+          "title": "Believe 1",
+          "file": "assets/audio/loops/believe-1.mp3",
+          "duration_sec": 31.74,
+          "bpm": 123,
+          "original": "gus-gus-believe-tomgrimremix3.mp3"
+        },
+        {
+          "title": "Believe 2",
+          "file": "assets/audio/loops/believe-2.mp3",
+          "duration_sec": 31.74,
+          "bpm": 123,
+          "original": "gus-gus-believe-tomgrimremix3.mp3"
+        },
+        {
+          "title": "Believe 3",
+          "file": "assets/audio/loops/believe-3.mp3",
+          "duration_sec": 31.74,
+          "bpm": 123,
+          "original": "gus-gus-believe-tomgrimremix3.mp3"
+        },
+        {
+          "title": "Climbing Up the Walls 1",
+          "file": "assets/audio/loops/climbing-up-the-walls-1.mp3",
+          "duration_sec": 51.9,
+          "bpm": 152,
+          "original": "radiohead-climbinguothewalls-tgremix.mp3"
+        },
+        {
+          "title": "Don't Want to Be 1",
+          "file": "assets/audio/loops/don-t-want-to-be-1.mp3",
+          "duration_sec": 32.0,
+          "bpm": 123,
+          "original": "tomGRIM - Dont Want To Be"
+        },
+        {
+          "title": "Don't Want to Be 2",
+          "file": "assets/audio/loops/don-t-want-to-be-2.mp3",
+          "duration_sec": 32.0,
+          "bpm": 123,
+          "original": "tomGRIM - Dont Want To Be"
+        },
+        {
+          "title": "Doo Doo Da Do 1",
+          "file": "assets/audio/loops/doo-doo-da-do-1.mp3",
+          "duration_sec": 49.23,
+          "bpm": 152,
+          "original": "doo-doo-da-do04.wav"
+        },
+        {
+          "title": "Doo Doo Da Do 2",
+          "file": "assets/audio/loops/doo-doo-da-do-2.mp3",
+          "duration_sec": 49.23,
+          "bpm": 152,
+          "original": "doo-doo-da-do04.wav"
+        },
+        {
+          "title": "Doo Doo Da Do 3",
+          "file": "assets/audio/loops/doo-doo-da-do-3.mp3",
+          "duration_sec": 49.23,
+          "bpm": 152,
+          "original": "doo-doo-da-do04.wav"
+        },
+        {
+          "title": "Eyes On You 1",
+          "file": "assets/audio/loops/eyes-on-you-1.mp3",
+          "duration_sec": 34.3,
+          "bpm": 112,
+          "original": "ig3-eyes-on-you-006-ARGMT.mp3"
+        },
+        {
+          "title": "Fall Changes 1",
+          "file": "assets/audio/loops/fall-changes-1.mp3",
+          "duration_sec": 29.98,
+          "bpm": 129,
+          "original": "uploadtomGRIM - Fall Changes (Extended Version).mp3"
+        },
+        {
+          "title": "Fall Changes 2",
+          "file": "assets/audio/loops/fall-changes-2.mp3",
+          "duration_sec": 30.0,
+          "bpm": 129,
+          "original": "uploadtomGRIM - Fall Changes (Extended Version).mp3"
+        },
+        {
+          "title": "Fall Changes 3",
+          "file": "assets/audio/loops/fall-changes-3.mp3",
+          "duration_sec": 30.0,
+          "bpm": 129,
+          "original": "uploadtomGRIM - Fall Changes (Extended Version).mp3"
+        },
+        {
+          "title": "Force of Impact 1",
+          "file": "assets/audio/loops/force-of-impact-1.mp3",
+          "duration_sec": 56.14,
+          "bpm": 136,
+          "original": "Igneous - Force of Impact.mp3"
+        },
+        {
+          "title": "Force of Impact 2",
+          "file": "assets/audio/loops/force-of-impact-2.mp3",
+          "duration_sec": 56.05,
+          "bpm": 136,
+          "original": "Igneous - Force of Impact.mp3"
+        },
+        {
+          "title": "Force of Impact 3",
+          "file": "assets/audio/loops/force-of-impact-3.mp3",
+          "duration_sec": 56.26,
+          "bpm": 136,
+          "original": "Igneous - Force of Impact.mp3"
+        },
+        {
+          "title": "Funky Breaks 1",
+          "file": "assets/audio/loops/funky-breaks-1.mp3",
+          "duration_sec": 30.63,
+          "bpm": 96,
+          "original": "funky breaks oct30-2025-3.mp3"
+        },
+        {
+          "title": "Funky Breaks 2",
+          "file": "assets/audio/loops/funky-breaks-2.mp3",
+          "duration_sec": 30.65,
+          "bpm": 96,
+          "original": "funky breaks oct30-2025-3.mp3"
+        },
+        {
+          "title": "Funky Breaks 3",
+          "file": "assets/audio/loops/funky-breaks-3.mp3",
+          "duration_sec": 63.0,
+          "bpm": 123,
+          "year": 2025,
+          "original": "funky BREAKS11-8-25-001.mp3 (Google Drive), -1.6 dB gain only",
+          "aliases": [
+            "funky-breaks-11-8-25-001",
+            "funky breaks 3",
+            "funky-breaks-3"
+          ]
+        },
+        {
+          "title": "Gaia Theory 1",
+          "file": "assets/audio/loops/gaia-theory-1.mp3",
+          "duration_sec": 34.9,
+          "bpm": 112,
+          "original": "01_GaiaTheory_Demo.wav"
+        },
+        {
+          "title": "Gaia Theory 2",
+          "file": "assets/audio/loops/gaia-theory-2.mp3",
+          "duration_sec": 34.92,
+          "bpm": 112,
+          "original": "01_GaiaTheory_Demo.wav"
+        },
+        {
+          "title": "Gaia Theory 3",
+          "file": "assets/audio/loops/gaia-theory-3.mp3",
+          "duration_sec": 34.95,
+          "bpm": 112,
+          "original": "01_GaiaTheory_Demo.wav"
+        },
+        {
+          "title": "Let You Go 1",
+          "file": "assets/audio/loops/let-you-go-1.mp3",
+          "duration_sec": 31.97,
+          "bpm": 117,
+          "original": "let-you-go-2026rmx.mp3"
+        },
+        {
+          "title": "Love You 1",
+          "file": "assets/audio/loops/love-you-1.mp3",
+          "duration_sec": 30.02,
+          "bpm": 129,
+          "original": "loveyou3.mp3"
+        },
+        {
+          "title": "Magnew 1",
+          "file": "assets/audio/loops/magnew-1.mp3",
+          "duration_sec": 52.25,
+          "bpm": 144,
+          "original": "MAGNEW-09-23-25C (wav)"
+        },
+        {
+          "title": "Magnew 2",
+          "file": "assets/audio/loops/magnew-2.mp3",
+          "duration_sec": 52.24,
+          "bpm": 144,
+          "original": "MAGNEW-09-23-25C (wav)"
+        },
+        {
+          "title": "Magnew 3",
+          "file": "assets/audio/loops/magnew-3.mp3",
+          "duration_sec": 52.25,
+          "bpm": 144,
+          "original": "MAGNEW-09-23-25C (wav)"
+        },
+        {
+          "title": "Moby Roll 1",
+          "file": "assets/audio/loops/moby-roll-1.mp3",
+          "duration_sec": 37.29,
+          "bpm": 103,
+          "original": "mobyroll3-arngmnt1.mp3"
+        },
+        {
+          "title": "Moonlight 1",
+          "file": "assets/audio/loops/moonlight-1.mp3",
+          "duration_sec": 56.89,
+          "bpm": 136,
+          "original": "moonlight2.wav"
+        },
+        {
+          "title": "Moonlight 2",
+          "file": "assets/audio/loops/moonlight-2.mp3",
+          "duration_sec": 56.89,
+          "bpm": 136,
+          "original": "moonlight2.wav"
+        },
+        {
+          "title": "Nothing Redux 1",
+          "file": "assets/audio/loops/nothing-redux-1.mp3",
+          "duration_sec": 33.39,
+          "bpm": 117,
+          "original": "NOTHGIN2-RED.O.mp3"
+        },
+        {
+          "title": "Pumped Up Kicks 1",
+          "file": "assets/audio/loops/pumped-up-kicks-1.mp3",
+          "duration_sec": 39.59,
+          "bpm": 96,
+          "original": "many-pumpedup-kicks.wav"
+        },
+        {
+          "title": "Sonic Casino Night 1",
+          "file": "assets/audio/loops/sonic-casino-night-1.mp3",
+          "duration_sec": 36.92,
+          "bpm": 103,
+          "original": "tomGRIM-sonic-casino-night.mp3"
+        },
+        {
+          "title": "Sonic Casino Night 2",
+          "file": "assets/audio/loops/sonic-casino-night-2.mp3",
+          "duration_sec": 36.94,
+          "bpm": 103,
+          "original": "tomGRIM-sonic-casino-night.mp3"
+        },
+        {
+          "title": "Stop 1",
+          "file": "assets/audio/loops/stop-1.mp3",
+          "duration_sec": 40.38,
+          "bpm": 96,
+          "original": "ig3-stop.mp3"
+        },
+        {
+          "title": "Stop 2",
+          "file": "assets/audio/loops/stop-2.mp3",
+          "duration_sec": 39.38,
+          "bpm": 96,
+          "original": "ig3-stop.mp3"
+        },
+        {
+          "title": "Stop 3",
+          "file": "assets/audio/loops/stop-3.mp3",
+          "duration_sec": 39.87,
+          "bpm": 96,
+          "original": "ig3-stop.mp3"
+        },
+        {
+          "title": "Upside Down Around 1",
+          "file": "assets/audio/loops/upside-down-around-1.mp3",
+          "duration_sec": 32.0,
+          "bpm": 117,
+          "original": "IG3-UPSIDEDOWNAROUND.wav"
+        },
+        {
+          "title": "Upside Down Around 2",
+          "file": "assets/audio/loops/upside-down-around-2.mp3",
+          "duration_sec": 32.0,
+          "bpm": 117,
+          "original": "IG3-UPSIDEDOWNAROUND.wav"
+        },
+        {
+          "title": "Upside Down Around 3",
+          "file": "assets/audio/loops/upside-down-around-3.mp3",
+          "duration_sec": 32.02,
+          "bpm": 117,
+          "original": "IG3-UPSIDEDOWNAROUND.wav"
+        },
+        {
+          "title": "Where Do the Days Go 1",
+          "file": "assets/audio/loops/where-do-the-days-go-1.mp3",
+          "duration_sec": 30.77,
+          "bpm": 152,
+          "original": "157- WHERE DO THE DAYS GO2.wav"
+        },
+        {
+          "title": "Where Do the Days Go 2",
+          "file": "assets/audio/loops/where-do-the-days-go-2.mp3",
+          "duration_sec": 30.77,
+          "bpm": 152,
+          "original": "157- WHERE DO THE DAYS GO2.wav"
+        },
+        {
+          "title": "Won't Cry 1",
+          "file": "assets/audio/loops/won-t-cry-1.mp3",
+          "duration_sec": 30.0,
+          "bpm": 129,
+          "original": "wontcry.mp3"
+        },
+        {
+          "title": "Won't Cry 2",
+          "file": "assets/audio/loops/won-t-cry-2.mp3",
+          "duration_sec": 30.0,
+          "bpm": 129,
+          "original": "wontcry.mp3"
+        },
+        {
+          "title": "Won't Cry 3",
+          "file": "assets/audio/loops/won-t-cry-3.mp3",
+          "duration_sec": 30.0,
+          "bpm": 129,
+          "original": "wontcry.mp3"
+        },
+        {
+          "title": "December 1",
+          "file": "assets/audio/loops/december-1.mp3",
+          "duration_sec": 30.46,
+          "bpm": 123,
+          "original": "hiphopdecfirst12.mp3"
+        },
+        {
+          "title": "December 2",
+          "file": "assets/audio/loops/december-2.mp3",
+          "duration_sec": 30.38,
+          "bpm": 123,
+          "original": "hiphopdecfirst12.mp3"
+        },
+        {
+          "title": "December 3",
+          "file": "assets/audio/loops/december-3.mp3",
+          "duration_sec": 30.37,
+          "bpm": 123,
+          "original": "hiphopdecfirst12.mp3"
+        },
+        {
+          "title": "Misty Blue 1",
+          "file": "assets/audio/loops/misty-blue-1.mp3",
+          "duration_sec": 35.57,
+          "bpm": 108,
+          "original": "igpress-mistyblue64.mp3"
+        },
+        {
+          "title": "Misty Blue 2",
+          "file": "assets/audio/loops/misty-blue-2.mp3",
+          "duration_sec": 35.55,
+          "bpm": 108,
+          "original": "igpress-mistyblue64.mp3"
+        },
+        {
+          "title": "Misty Blue 3",
+          "file": "assets/audio/loops/misty-blue-3.mp3",
+          "duration_sec": 35.55,
+          "bpm": 108,
+          "original": "igpress-mistyblue64.mp3"
+        },
+        {
+          "title": "Twenty Eight 1",
+          "file": "assets/audio/loops/twenty-eight-1.mp3",
+          "duration_sec": 39.58,
+          "bpm": 96,
+          "original": "TWENTYEIGHT-2"
+        },
+        {
+          "title": "Twenty Eight 2",
+          "file": "assets/audio/loops/twenty-eight-2.mp3",
+          "duration_sec": 39.56,
+          "bpm": 96,
+          "original": "TWENTYEIGHT-2"
+        },
+        {
+          "title": "Twenty Eight 3",
+          "file": "assets/audio/loops/twenty-eight-3.mp3",
+          "duration_sec": 39.55,
+          "bpm": 96,
+          "original": "TWENTYEIGHT-2"
+        },
+        {
+          "title": "This Is Earth 1",
+          "file": "assets/audio/loops/this-is-earth-1.mp3",
+          "duration_sec": 37.15,
+          "bpm": 129,
+          "original": "ign3ous-THIS SHIT IS EARTH.mp3"
+        },
+        {
+          "title": "This Is Earth 2",
+          "file": "assets/audio/loops/this-is-earth-2.mp3",
+          "duration_sec": 37.15,
+          "bpm": 129,
+          "original": "ign3ous-THIS SHIT IS EARTH.mp3"
+        },
+        {
+          "title": "This Is Earth 3",
+          "file": "assets/audio/loops/this-is-earth-3.mp3",
+          "duration_sec": 37.15,
+          "bpm": 129,
+          "original": "ign3ous-THIS SHIT IS EARTH.mp3"
+        },
+        {
+          "title": "This Is Earth 4",
+          "file": "assets/audio/loops/this-is-earth-4.mp3",
+          "duration_sec": 37.15,
+          "bpm": 129,
+          "original": "ign3ous-THIS SHIT IS EARTH 2.mp3"
+        },
+        {
+          "title": "This Is Earth 5",
+          "file": "assets/audio/loops/this-is-earth-5.mp3",
+          "duration_sec": 37.15,
+          "bpm": 129,
+          "original": "ign3ous-THIS SHIT IS EARTH 2.mp3"
+        },
+        {
+          "title": "So Dirty 1",
+          "file": "assets/audio/loops/so-dirty-1.mp3",
+          "duration_sec": 59.3,
+          "bpm": 129,
+          "original": "sofakingdirty.mp3"
+        },
+        {
+          "title": "So Dirty 2",
+          "file": "assets/audio/loops/so-dirty-2.mp3",
+          "duration_sec": 58.86,
+          "bpm": 129,
+          "original": "sofakingdirty.mp3"
+        },
+        {
+          "title": "Next Now 1",
+          "file": "assets/audio/loops/next-now-1.mp3",
+          "duration_sec": 40.75,
+          "bpm": 108,
+          "original": "NEXT SHIT NOW.wav"
+        },
+        {
+          "title": "Nice Groove 1",
+          "file": "assets/audio/loops/nice-groove-1.mp3",
+          "duration_sec": 35.9,
+          "bpm": 108,
+          "original": "nice shit2acp.wav"
+        },
+        {
+          "title": "Nice Groove 2",
+          "file": "assets/audio/loops/nice-groove-2.mp3",
+          "duration_sec": 35.9,
+          "bpm": 108,
+          "original": "nice shit2acp.wav"
+        },
+        {
+          "title": "Nice Groove 3",
+          "file": "assets/audio/loops/nice-groove-3.mp3",
+          "duration_sec": 35.88,
+          "bpm": 108,
+          "original": "nice shit2acp.wav"
+        },
+        {
+          "title": "Freestyle Test 01",
+          "file": "assets/audio/loops/freestyle-test-01.mp3",
+          "duration_sec": 61.0,
+          "bpm": 123,
+          "year": 2025,
+          "original": "PROPER-FREESTYLE1 (attachment 01M6MPXZ6RPQVWQGGRKKPR7MST.wav), 192k->44.1k, -3.2 dB gain only"
+        },
+        {
+          "title": "Freestyle Test 02",
+          "file": "assets/audio/loops/freestyle-test-02.mp3",
+          "duration_sec": 61.0,
+          "bpm": 123,
+          "year": 2025,
+          "original": "PROPER-FREESTYLE-02-032025 (attachment 01M6MQ8BHEJBH69MWRGGBMB0E1.wav), 192k->44.1k, -3.0 dB gain only"
+        },
+        {
+          "title": "Lonely Ghost",
+          "file": "assets/audio/loops/lonely-ghost.mp3",
+          "duration_sec": 90.0,
+          "bpm": 129,
+          "year": 2023,
+          "original": "092823-lonelyghost.wav (Google Drive), -1.1 dB gain only",
+          "aliases": [
+            "lonely-ghost",
+            "092823-lonelyghost"
+          ]
+        }
+      ],
+      "noshuffle": true
+    },
+    {
+      "id": "get-out",
+      "title": "Get Out",
+      "type": "single",
+      "year": 2023,
+      "blurb": "A tomGRIM single from 2023.",
+      "cover": "assets/covers/get-out.jpg",
+      "tracks": [
+        {
+          "title": "Get Out",
+          "file": "assets/audio/singles/get-out.mp3",
+          "duration_sec": 269.0,
+          "bpm": 99,
+          "original": "OUTIFE RECOVER lv12-3FINAL.wav",
+          "spotify": "7A8cupUmM1j0ISrlXeGylw"
+        }
+      ]
+    },
+    {
+      "id": "lost-together",
+      "title": "Lost Together",
+      "type": "single",
+      "year": 2024,
+      "blurb": "A tomGRIM single from 2024.",
+      "cover": "assets/covers/lost-together.jpg",
+      "tracks": [
+        {
+          "title": "Lost Together",
+          "file": "assets/audio/singles/lost-together.mp3",
+          "duration_sec": 110.2,
+          "bpm": 129,
+          "original": "Lost Together (attachment 01M6MNTHHJ319F7JBNP7KJ266S.mp3)"
+        }
+      ]
+    },
+    {
+      "id": "time-slows",
+      "title": "Time Slows (Robs Song)",
+      "type": "single",
+      "year": 2014,
+      "blurb": "A tomGRIM single from 2014.",
+      "cover": "assets/covers/time-slows.jpg",
+      "tracks": [
+        {
+          "title": "Time Slows (Robs Song)",
+          "file": "assets/audio/singles/time-slows.mp3",
+          "duration_sec": 170.0,
+          "bpm": 113,
+          "original": "robs song arrange.mp3 (Google Drive; embedded title 'the universe inside you'), -1.2 dB gain only"
+        }
+      ]
+    },
+    {
+      "id": "trouble-girls",
+      "title": "Trouble Girls",
+      "type": "single",
+      "year": 2018,
+      "blurb": "A tomGRIM single from 2018.",
+      "cover": "assets/covers/trouble-girls.jpg",
+      "tracks": [
+        {
+          "title": "Trouble Girls",
+          "file": "assets/audio/singles/trouble-girls.mp3",
+          "duration_sec": 420.0,
+          "bpm": 129,
+          "original": "ign3ous-troublegirls01unfinished.mp3 (Google Drive; embedded title 'trouble girls (01 unfinished)'), -1.7 dB gain only"
+        }
+      ]
+    },
+    {
+      "id": "haywire",
+      "title": "Haywire",
+      "type": "single",
+      "year": 2014,
+      "blurb": "",
+      "cover": "assets/covers/haywire.jpg",
+      "tracks": [
+        {
+          "title": "Haywire",
+          "file": "assets/audio/singles/haywire.mp3",
+          "duration_sec": 537.9,
+          "bpm": 137,
+          "original": "Igneous - Force of Impact.mp3 (Google Drive), -1.4 dB gain only",
+          "aliases": [
+            "tomgrim-haywire",
+            "haywire-2014",
+            "force-of-impact",
+            "igneous-force-of-impact"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixes-sets",
+      "title": "MIXES & SETS",
+      "type": "mix",
+      "year": 2009,
+      "blurb": "Continuous mixes and DJ sets by DJ iGNEOUS / tomGRIM — promos, club sets, and the ELEMENTS continuous play mix.",
+      "cover": "assets/covers/mixes-sets.jpg",
+      "tracks": [
+        {
+          "title": "DJ iGNEOUS - Summer Promo (2010)",
+          "id3_title": "Summer Promo (2010)",
+          "id3_artist": "DJ iGNEOUS",
+          "year": 2010,
+          "file": "assets/audio/mixes-sets/summer-promo-2010.mp3",
+          "duration_sec": 2552.1,
+          "original": "iGN3OUS - 2010 Summer Promo (cut).mp3 (Google Drive), -0.6 dB gain only, 192k",
+          "aliases": [
+            "summer-promo-2010",
+            "summer-promo",
+            "2010-summer-promo"
+          ]
+        },
+        {
+          "title": "DJ iGNEOUS - Open Format Set (2011)",
+          "id3_title": "Open Format Set (2011)",
+          "id3_artist": "DJ iGNEOUS",
+          "year": 2011,
+          "file": "assets/audio/mixes-sets/open-format-set-2011.mp3",
+          "duration_sec": 4989.4,
+          "original": "0313200iGN3OUS Summer Promo Rough Draft(cut).mp3 (Google Drive), -0.9 dB gain only, 128k",
+          "aliases": [
+            "open-format-set",
+            "open-format-set-2011",
+            "open-format"
+          ]
+        },
+        {
+          "title": "DJ iGNEOUS - Florida Breaks (2016)",
+          "id3_title": "Florida Breaks (2016)",
+          "id3_artist": "DJ iGNEOUS",
+          "year": 2016,
+          "file": "assets/audio/mixes-sets/florida-breaks-2016.mp3",
+          "duration_sec": 3092.0,
+          "original": "dj ign3ous - floridaforrob.mp3 (Google Drive), -2.6 dB gain only, 192k",
+          "aliases": [
+            "florida-breaks-2016",
+            "florida-breaks",
+            "floridaforrob",
+            "florida breaks"
+          ]
+        },
+        {
+          "title": "ELEMENTS - Continuous Play Mix",
+          "file": "assets/audio/mixes-sets/01-elements-continuous-play-mix.mp3",
+          "duration_sec": 2919.9,
+          "bpm": 129,
+          "original": "Ign3ous - Old Element Mix.mp3",
+          "special": true,
+          "aliases": [
+            "old-element-mix-original-dj-mix",
+            "old-element-mix"
+          ]
+        },
+        {
+          "title": "DJ iGNEOUS - Set From Krocks Pub",
+          "id3_title": "Set From Krocks Pub",
+          "id3_artist": "DJ iGNEOUS",
+          "year": 2007,
+          "file": "assets/audio/mixes-sets/02-set-from-krocks-pub.mp3",
+          "duration_sec": 2014.9,
+          "bpm": 99,
+          "original": "djigneous - Serato Rec10b (Krocks Pub).mp3 (Google Drive; embedded title 'Serato Recording 10b'), -0.3 dB gain only, 192k",
+          "aliases": [
+            "krocks-pub",
+            "set-from-krocks-pub"
+          ]
+        },
+        {
+          "title": "DJ iGNEOUS - '00 & '90s Hip Hop (2017)",
+          "id3_title": "'00 & '90s Hip Hop (2017)",
+          "id3_artist": "DJ iGNEOUS",
+          "year": 2017,
+          "file": "assets/audio/mixes-sets/03-90s-hip-hop-2017.mp3",
+          "duration_sec": 3945.5,
+          "original": "dj ign3ous - random mix 8 (04091).mp3 (Google Drive; embedded title 'club mix 040915', comment 'Recorded 4/9/15', date 2015; 2017 per Tom), -2.5 dB gain only, 160k",
+          "aliases": [
+            "90s-hip-hop",
+            "random-mix-8",
+            "90s hip hop"
+          ]
+        },
+        {
+          "title": "tomGRIM - Jerky Boy Beats",
+          "id3_title": "Jerky Boy Beats",
+          "year": 2017,
+          "file": "assets/audio/mixes-sets/04-jerky-boy-beats.mp3",
+          "duration_sec": 2347.7,
+          "original": "ign3ous_-_jerkstrumental.mp3 (Google Drive), -3.2 dB gain only, 192k",
+          "aliases": [
+            "jerky-boy-beats",
+            "jerkstrumental"
+          ]
+        }
+      ],
+      "noshuffle": true
+    },
+    {
+      "id": "soundtracks",
+      "title": "Soundtracks",
+      "type": "soundtrack",
+      "year": 2023,
+      "blurb": "Score and soundtrack work by tomGRIM.",
+      "cover": "assets/covers/soundtracks.jpg",
+      "tracks": [
+        {
+          "title": "Maguntsche Ch. 1",
+          "file": "assets/audio/soundtracks/01-maguntsche.mp3",
+          "duration_sec": 193.8,
+          "bpm": 120,
+          "year": 2023,
+          "original": "MAGUNT-BACK IN SCHOOL.mp3 (title tag MAG-AUG23)",
+          "aliases": [
+            "maguntsche",
+            "maguntsche ch 1",
+            "maguntsche chapter one"
+          ],
+          "link": {
+            "href": "https://store.steampowered.com/app/1623240/Maguntsche_Chapter_One/",
+            "text": "(game)",
+            "title": "Maguntsche Chapter One on Steam"
+          },
+          "disc": "assets/img/maguntsche-demon.png"
+        },
+        {
+          "title": "Afterwards",
+          "file": "assets/audio/soundtracks/02-afterwards.mp3",
+          "duration_sec": 104.5,
+          "bpm": 74,
+          "year": 2025,
+          "original": "UNTSCHE-08-27-25 version2.mp3"
+        },
+        {
+          "title": "Maguntsche Ch. 2",
+          "file": "assets/audio/soundtracks/03-maguntsche-four-corners.mp3",
+          "duration_sec": 70.3,
+          "bpm": 108,
+          "year": 2019,
+          "original": "four corners theme (ign3ous, maguntsche series, 2019; glass dev games)",
+          "aliases": [
+            "maguntsche (four corners)",
+            "maguntsche four corners",
+            "four corners",
+            "maguntsche-four-corners",
+            "maguntsche ch 2",
+            "maguntsche chapter two"
+          ],
+          "link": {
+            "href": "https://store.steampowered.com/app/1809230/Maguntsche_Chapter_Two/",
+            "text": "(game)",
+            "title": "Maguntsche Chapter Two on Steam"
+          },
+          "disc": "assets/img/maguntsche-demon.png"
+        },
+        {
+          "title": "Another Scary Movie",
+          "file": "assets/audio/soundtracks/04-another-scary-movie.mp3",
+          "duration_sec": 134.8,
+          "bpm": 152,
+          "year": 2018,
+          "original": "HORRORSCORE.wav (Google Drive, modified 2018-04-13; no embedded date), -1.1 dB gain only"
+        }
+      ]
+    },
+    {
+      "id": "remixes",
+      "title": "Remixes",
+      "type": "remix",
+      "year": 2023,
+      "blurb": "tomGRIM remixes and reworks.",
+      "cover": "assets/covers/remixes.jpg",
+      "tracks": [
+        {
+          "title": "Radiohead - Climbing Up The Walls (tomGRIM 8bit Remix)",
+          "file": "assets/audio/remixes/01-climbing-up-the-walls.mp3",
+          "duration_sec": 258.7,
+          "bpm": 148,
+          "year": 2023,
+          "original": "radiohead-climbinguothewalls-tgremix.mp3",
+          "id3_title": "Climbing Up The Walls (tomGRIM 8bit Remix)",
+          "id3_artist": "Radiohead"
+        },
+        {
+          "title": "Gus Gus - Believe (tomGRIM RMX)",
+          "file": "assets/audio/remixes/02-believe.mp3",
+          "duration_sec": 225.6,
+          "bpm": 120,
+          "year": 2025,
+          "original": "gus-gus-believe01test-mix3.mp3",
+          "id3_title": "Believe (tomGRIM RMX)",
+          "id3_artist": "Gus Gus",
+          "aliases": [
+            "gus gus - believe (tg remix)",
+            "believe",
+            "gus gus believe",
+            "believe (tg remix)"
+          ]
+        },
+        {
+          "title": "The Supremes - Where Did Our Love Go (tomGRIM RMX)",
+          "file": "assets/audio/remixes/03-where-did-our-love-go.mp3",
+          "duration_sec": 276.0,
+          "bpm": 127,
+          "year": 2016,
+          "original": "ign3ous-wheredidourlovego2.mp3 (Google Drive), -2.4 dB gain only",
+          "id3_title": "Where Did Our Love Go (tomGRIM RMX)",
+          "id3_artist": "The Supremes"
+        },
+        {
+          "title": "The Who - Eminence Front (tomGRIM RMX)",
+          "id3_title": "Eminence Front (tomGRIM RMX)",
+          "id3_artist": "The Who",
+          "file": "assets/audio/remixes/04-eminence-front.mp3",
+          "duration_sec": 432.8,
+          "bpm": 110,
+          "year": 2011,
+          "original": "uploadign3ous-eminencefront04 - Copy.mp3 (Google Drive), -1.5 dB gain only",
+          "aliases": [
+            "eminence-front",
+            "the-who-eminence-front",
+            "eminence front"
+          ]
+        }
+      ]
+    }
+  ]
+}
