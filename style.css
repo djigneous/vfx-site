@@ -95,23 +95,38 @@ body.mic #vu{display:block}
 body.fs #fsx,body.immersive #fsx{display:block}
 body.stereo #fsx{display:none!important}
 
-#stereo-exit{position:fixed;z-index:16;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;
-  gap:.35em;align-items:center}
+#stereo-exit{position:fixed;z-index:18;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;
+  gap:.35em;align-items:center;opacity:.35;transition:opacity .2s}
 body.stereo #stereo-exit{display:flex}
+#stereo-exit:hover,#stereo-exit:focus-within,#stereo-exit:active{opacity:1}
 #stereo-exit button{min-height:32px;padding:.15em .55em;font-size:.95em;
-  background:rgba(0,9,12,.55);border:1px solid #000;color:var(--br);
+  background:transparent;border:1px solid rgba(111,246,255,.5);color:var(--br);touch-action:manipulation;
   text-shadow:0 0 3px rgba(111,246,255,.8),0 1px 2px rgba(0,0,0,.85)}
+#stereo-exit button:active{background:var(--fg);color:var(--bg);text-shadow:none}
+/* alignment guides: a thin + centred in each half, identical position in both (zero disparity) */
+#stereo-guides{position:fixed;z-index:15;inset:0;pointer-events:none;display:none;transition:opacity 1.2s ease}
+body.stereo.stereo-guides #stereo-guides{display:block}
+#stereo-guides.fade{opacity:.3}
+#stereo-guides .gp{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px}
+#stereo-guides .gp.l{left:25%}
+#stereo-guides .gp.r{left:75%}
+#stereo-guides .gp::before,#stereo-guides .gp::after{content:"";position:absolute;background:#d9ffff;
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 4px rgba(111,246,255,.9)}
+#stereo-guides .gp::before{left:0;right:0;top:12.5px;height:1px}
+#stereo-guides .gp::after{top:0;bottom:0;left:12.5px;width:1px}
 #stereo-hint{position:fixed;z-index:16;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
   display:none;pointer-events:none;padding:.2em .7em;
   background:rgba(0,9,12,.7);border:1px solid #000;color:var(--br);letter-spacing:.08em;
   text-shadow:0 0 3px rgba(111,246,255,.8),0 1px 2px rgba(0,0,0,.85);white-space:nowrap}
 body.stereo-want:not(.stereo) #stereo-hint{display:block}
 
-/* hide bulky chrome while the side-by-side view is up; options can still open on top */
-body.stereo .edge-tab,body.stereo #splat-btn,body.stereo #vu,
-body.stereo #mic-msg,body.stereo #player,body.stereo #credit,body.stereo #toast{display:none!important}
+/* stereo: keep the tabs and circle reachable but dim; hide only the bulky meters / toasts */
+body.stereo #vu,body.stereo #mic-msg,body.stereo #credit,body.stereo #toast{display:none!important}
+body.stereo .edge-tab,body.stereo #splat-btn{opacity:.3;transition:opacity .2s}
+body.stereo .edge-tab:active,body.stereo .edge-tab:focus-visible,body.stereo .edge-tab[aria-pressed=true],body.stereo #splat-btn:active{opacity:1}
+body.stereo.pl-hidden #player{display:none!important}
 body.stereo .dg.ac{display:none}
-body.stereo.opts .dg.ac{display:block}
+body.stereo.opts .dg.ac{display:block;z-index:17!important}
 
 /* fullscreen keeps the edge tabs and circle reachable; only the credit is hidden */
 body.fs #credit,body.immersive #credit{display:none}

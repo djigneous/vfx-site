@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="vfx-version" content="20261207e">
+<meta name="vfx-version" content="20261208a">
 <meta name="theme-color" content="#000000">
 <title>tomGRIM // VFX: music-reactive fluid</title>
 <meta name="description" content="An interactive WebGL fluid and smoke visualizer that reacts to tomGRIM's music. Play any track, tap or drag to stir the smoke.">
@@ -21,8 +21,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261207e">
-<script src="dat.gui.min.js?v=20261207e"></script>
+<link rel="stylesheet" href="style.css?v=20261208a">
+<script src="dat.gui.min.js?v=20261208a"></script>
 </head>
 <body>
 <canvas id="fx"></canvas>
@@ -70,6 +70,7 @@
   <button id="stereo-exit-btn" type="button">[X] EXIT STEREO</button>
   <button id="stereo-opts-btn" type="button" title="Options (O)">[&#x2699;]</button>
 </div>
+<div id="stereo-guides" aria-hidden="true"><i class="gp l"></i><i class="gp r"></i></div>
 <div id="stereo-hint" role="status">rotate phone for 3D</div>
 
 <div id="help" role="dialog" aria-label="Help" aria-modal="true" aria-hidden="true">
@@ -108,9 +109,10 @@
       <p><b>FULLSCREEN tab</b> — fill the screen (F). The edge tabs and circle stay available. It reads EXIT while you are in full screen.</p>
       <p><b>PLAYER tab</b> — show or hide the track list (H).</p>
       <p><b>OPTIONS tab</b> — this menu (O).</p>
-      <p><b>stereo 3D</b> — in landscape (and on desktop) splits the view side by side. Each half shows the centre of the smoke, with a depth shift so bright, dense dye feels closer. In portrait you get a "rotate phone" hint and a normal view. Chrome hides while stereo is up; use EXIT STEREO, or O for options.</p>
-      <p><b>depth</b> — how strong the 3D shift is.</p>
+      <p><b>stereo 3D</b> — in landscape (and on desktop) splits the view side by side. Each half shows the centre of the smoke at full screen resolution, with a gentle depth shift so brighter, denser dye sits at a different depth. In portrait you get a "rotate phone" hint and a normal view. The edge tabs dim while stereo is up; EXIT STEREO and the gear at the top centre, or O, open options.</p>
+      <p><b>depth</b> — how strong the 3D shift is (0–100%). The largest shift is 8% of one half's width, so it stays easy on the eyes.</p>
       <p><b>view</b> — parallel suits a phone VR viewer; cross-eyed is for free-viewing, like stereograms on Instagram or X.</p>
+      <p><b>guides</b> — a small + in each half, in the same spot. Line the two + marks up into one first, then the smoke falls into depth. They fade to faint after a few seconds.</p>
       <p><b>centre divider</b> — a thin line between the two eyes.</p>
     </div>
   </div>
@@ -132,8 +134,8 @@
 </footer>
 
 <audio id="aud" crossorigin="anonymous" preload="metadata"></audio>
-<script src="script.js?v=20261207e"></script>
-<script src="reactive.js?v=20261207e"></script>
-<script src="player.js?v=20261207e"></script>
+<script src="script.js?v=20261208a"></script>
+<script src="reactive.js?v=20261208a"></script>
+<script src="player.js?v=20261208a"></script>
 </body>
 </html>

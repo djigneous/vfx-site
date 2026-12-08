@@ -138,6 +138,17 @@
     // under OPTIONS, and park the options panel beside the OPTIONS tab (not over it).
     function placeEdgeChrome() {
         const tab = $('tab'), splat = $('splat-btn'), optsBtn = $('btn-opts'), fsBtn = $('btn-fs');
+        // short landscape: HOME + MIC + PLAYER do not all fit at the usual spot; slide the PLAYER tab down so none overlap
+        {
+            tab.style.bottom = '';
+            const homeEl = $('home-tab'), micEl = $('mic-tab');
+            const hb = homeEl ? homeEl.getBoundingClientRect().bottom : 0;
+            const mh0 = (micEl && micEl.offsetHeight) || 110, th0 = tab.offsetHeight || 110;
+            const b0 = parseFloat(getComputedStyle(tab).bottom) || 90;
+            if (window.innerHeight - b0 - th0 < hb + 8 + mh0 + 8) {
+                tab.style.bottom = Math.max(8, Math.round(window.innerHeight - (hb + 8 + mh0 + 8) - th0)) + 'px';
+            }
+        }
         const tr = tab.getBoundingClientRect();
         const or = optsBtn.getBoundingClientRect();
         fsBtn.style.top = Math.round(or.bottom + 8) + 'px';
@@ -157,6 +168,15 @@
             }
         }
         if (cy < btnH / 2 + 8) cy = btnH / 2 + 8;
+        // short landscape screens: the circle must not sit under the FULLSCREEN / OPTIONS tabs on the right edge
+        const fsr = fsBtn.getBoundingClientRect();
+        if (fsr.width && fsr.height) {
+            const sr = splat.getBoundingClientRect();
+            const sLeft = window.innerWidth - (parseFloat(getComputedStyle(splat).right) || 12) - (splat.offsetWidth || 44);
+            if (sLeft + (splat.offsetWidth || 44) > fsr.left && cy - btnH / 2 < fsr.bottom + 8) {
+                cy = Math.min(fsr.bottom + 8 + btnH / 2, window.innerHeight - btnH / 2 - 8);
+            }
+        }
         splat.style.top = cy + 'px';
         splat.style.bottom = 'auto';
         splat.style.transform = 'translateY(-50%)';
@@ -194,8 +214,12 @@
             }
         }
         const gap = 6;
-        document.documentElement.style.setProperty('--opts-top', Math.max(0, Math.round(or.top)) + 'px');
-        document.documentElement.style.setProperty('--opts-right', Math.max(0, Math.round(window.innerWidth - or.left + gap)) + 'px');
+        // If the OPTIONS tab has no box (hidden), park the panel at the screen corner instead of
+        // computing an offset from a zero rect (that pushed it off-screen in landscape stereo).
+        let optsTop = Math.max(0, Math.round(or.top)), optsRight = Math.max(0, Math.round(window.innerWidth - or.left + gap));
+        if (!or.width || !or.height || optsRight >= window.innerWidth - 20) { optsTop = 8; optsRight = 8; }
+        document.documentElement.style.setProperty('--opts-top', optsTop + 'px');
+        document.documentElement.style.setProperty('--opts-right', optsRight + 'px');
     }
     function opts(v) {
         body.classList.toggle('opts', v);
@@ -215,7 +239,21 @@
     const micMsg = $('mic-msg');
     if (micMsg) micMsg.addEventListener('click', enablePendingInput);
     $('fx').addEventListener('pointerdown', enablePendingInput);
+    // alignment + marks: one in each half, same spot in both, zero disparity; fade after a few seconds
+    function syncGuides(restart) {
+        const g = $('stereo-guides');
+        if (!g) return;
+        const show = !!(window.FLUID && FLUID.base && FLUID.base.STEREO_GUIDES);
+        body.classList.toggle('stereo-guides', show);
+        if (restart || !g.dataset.armed) {
+            g.dataset.armed = '1';
+            g.classList.remove('fade');
+            clearTimeout(syncGuides.t);
+            syncGuides.t = setTimeout(() => g.classList.add('fade'), 6000);
+        }
+    }
     function syncStereoChrome() {
+        syncGuides(false);
         const want = !!(window.FLUID && FLUID.base && FLUID.base.STEREO);
         const on = !!(want && window.innerWidth > window.innerHeight);
         const was = body.classList.contains('stereo');
@@ -227,6 +265,7 @@
         const hint = $('stereo-hint');
         if (hint) hint.classList.toggle('show', want && !on);
         placeEdgeChrome();
+        syncGuides(on && !was);
     }
     window.VFXSyncStereo = syncStereoChrome;
     window.closeVFXOpts = () => opts(false);

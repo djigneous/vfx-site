@@ -91,7 +91,7 @@ if (!ext.supportLinearFiltering) {
 }
 
 // Base values the audio reactivity modulates around (bound to the GUI)
-const vfxBase = { CURL: 7.6214521062, BLOOM_INTENSITY: 0.3563209034, REACT: 1.0621118335, SPEED: 0.62, SENSE: 1.85, BASS: 0.7056985193, MID: 0.4724613885, HIGH: 0.8587881142, COLOR_RAND: 0.2, SOURCE: 'mic', MIC_GAIN: 0.8122910189, MIC_AUTO: true, STEREO: false, STEREO_DEPTH: 0.35, STEREO_VIEW: 'parallel', STEREO_DIVIDER: true };
+const vfxBase = { CURL: 7.6214521062, BLOOM_INTENSITY: 0.3563209034, REACT: 1.0621118335, SPEED: 0.62, SENSE: 1.85, BASS: 0.7056985193, MID: 0.4724613885, HIGH: 0.8587881142, COLOR_RAND: 0.2, SOURCE: 'mic', MIC_GAIN: 0.8122910189, MIC_AUTO: true, STEREO: false, STEREO_DEPTH: 0.35, STEREO_VIEW: 'parallel', STEREO_DIVIDER: true, STEREO_GUIDES: true };
 config.CURL = vfxBase.CURL;
 config.BLOOM_INTENSITY = vfxBase.BLOOM_INTENSITY;
 
@@ -377,8 +377,10 @@ function startGUI () {
     const depthCtrl = addPctSlider(gui, 'STEREO_DEPTH');
     const viewCtrl = gui.add(vfxBase, 'STEREO_VIEW', { 'parallel': 'parallel', 'cross-eyed': 'cross' }).name('view');
     const divCtrl = gui.add(vfxBase, 'STEREO_DIVIDER').name('centre divider');
+    const guideCtrl = gui.add(vfxBase, 'STEREO_GUIDES').name('guides');
+    guideCtrl.onChange(() => { if (window.VFXSyncStereo) window.VFXSyncStereo(); });
     function syncStereoUI () {
-        [depthCtrl, viewCtrl, divCtrl].forEach(ctrl => {
+        [depthCtrl, viewCtrl, divCtrl, guideCtrl].forEach(ctrl => {
             let li = ctrl.domElement;
             while (li && li.tagName !== 'LI') li = li.parentElement;
             if (!li) return;
@@ -723,27 +725,48 @@ const displayShaderSource = `
     uniform float uDepth;
     uniform float uCross;
     uniform float uDivider;
+    uniform vec2 uDyeTexel;
 
     vec3 linearToGamma (vec3 color) {
         color = max(color, vec3(0));
         return max(1.055 * pow(color, vec3(0.416666667)) - 0.055, vec3(0));
     }
 
-    // Map a screen UV to a dye UV. In stereo, each half shows the centred crop of
-    // the sim (aspect preserved) with a horizontal parallax shift from dye brightness.
-    vec2 stereoUv (vec2 screenUv) {
+    float lumAt (vec2 uv) {
+        vec3 s = texture2D(uTexture, uv).rgb;
+        return max(s.r, max(s.g, s.b));
+    }
+
+    // Smoothed depth from dye brightness (7-tap, ~5 dye texels), so the shift is a clean,
+    // low-frequency horizontal move instead of a noisy per-texel warp.
+    float depthAt (vec2 uv) {
+        vec2 o = uDyeTexel * 5.0;
+        float l = lumAt(uv) * 0.28
+                + (lumAt(uv + vec2(o.x, 0.0)) + lumAt(uv - vec2(o.x, 0.0))) * 0.18
+                + (lumAt(uv + vec2(0.0, o.y)) + lumAt(uv - vec2(0.0, o.y))) * 0.18;
+        return smoothstep(0.05, 1.1, l);
+    }
+
+    // Map a screen UV to a dye UV. In stereo, each half shows the centred crop of the sim
+    // (aspect preserved, one dye texel per ~device pixel) shifted horizontally by depth.
+    // Disparity is at most 8% of the half width in total (4% per eye) at depth 100%.
+    // The depth is re-read at the shifted spot (2 passes), so both eyes agree on what is near
+    // and the edges do not double up. baseUv is the unshifted crop (zero-disparity layer).
+    vec2 stereoUv (vec2 screenUv, out vec2 baseUv) {
+        baseUv = screenUv;
         if (uStereo < 0.5) return screenUv;
         vec2 local = vec2(fract(screenUv.x * 2.0), screenUv.y);
         vec2 uv = vec2(0.25 + local.x * 0.5, local.y);
+        baseUv = uv;
         float isRightHalf = step(0.5, screenUv.x);
         // parallel: left half = left eye; cross-eyed: halves swapped (Instagram/X style)
         float leftEye = mix(1.0 - isRightHalf, isRightHalf, step(0.5, uCross));
         float eyeSign = mix(-1.0, 1.0, leftEye);
-        vec3 src = texture2D(uTexture, uv).rgb;
-        float lum = max(src.r, max(src.g, src.b));
-        float depth = smoothstep(0.04, 1.2, lum);
-        uv.x += eyeSign * depth * uDepth * 0.04;
-        return clamp(uv, vec2(0.0), vec2(1.0));
+        float s = eyeSign * uDepth * 0.02;
+        vec2 p = uv;
+        p.x = uv.x + s * depthAt(uv);
+        p.x = uv.x + s * depthAt(p);
+        return vec2(clamp(p.x, 0.0, 1.0), clamp(p.y, 0.0, 1.0));
     }
 
     void main () {
@@ -751,8 +774,15 @@ const displayShaderSource = `
             gl_FragColor = vec4(0.0, 0.03, 0.04, 1.0);
             return;
         }
-        vec2 uv = stereoUv(vUv);
+        vec2 baseUv;
+        vec2 uv = stereoUv(vUv, baseUv);
         vec3 c = texture2D(uTexture, uv).rgb;
+        if (uStereo > 0.5) {
+            // mild unsharp mask so each eye reads crisp; identical in both views
+            vec3 nb = (texture2D(uTexture, uv + vec2(uDyeTexel.x, 0.0)).rgb + texture2D(uTexture, uv - vec2(uDyeTexel.x, 0.0)).rgb
+                     + texture2D(uTexture, uv + vec2(0.0, uDyeTexel.y)).rgb + texture2D(uTexture, uv - vec2(0.0, uDyeTexel.y)).rgb) * 0.25;
+            c = max(c + (c - nb) * 0.6, vec3(0.0));
+        }
 
     #ifdef SHADING
         vec3 lc = texture2D(uTexture, uv - vec2(texelSize.x, 0.0)).rgb;
@@ -783,7 +813,7 @@ const displayShaderSource = `
     #endif
 
     #ifdef BLOOM
-        float noise = texture2D(uDithering, uv * ditherScale).r;
+        float noise = texture2D(uDithering, baseUv * ditherScale).r;
         noise = noise * 2.0 - 1.0;
         bloom += noise / 255.0;
         bloom = linearToGamma(bloom);
@@ -1585,6 +1615,8 @@ function drawDisplay (target) {
         gl.uniform1f(displayMaterial.uniforms.uCross, vfxBase.STEREO_VIEW === 'cross' ? 1 : 0);
     if (displayMaterial.uniforms.uDivider)
         gl.uniform1f(displayMaterial.uniforms.uDivider, vfxBase.STEREO_DIVIDER ? 1 : 0);
+    if (displayMaterial.uniforms.uDyeTexel)
+        gl.uniform2f(displayMaterial.uniforms.uDyeTexel, dye.texelSizeX, dye.texelSizeY);
     blit(target);
 }
 
